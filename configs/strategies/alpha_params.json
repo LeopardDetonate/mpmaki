@@ -1,0 +1,557 @@
+{
+  "data_version": "116b77873de422ddd3b4f875625a0d8bba7dc2850068aae6ed807e944fb34573",
+  "description": "Fitted flagship-alpha parameters (iap.alpha). model linear_z_v1: er = beta * clip((raw - mu)/(sigma + 1e-12), +-z_clip); conf = min(1, |z|/conf_scale); a dead alpha (sigma <= 0 or beta == 0) scores (0, 0) on every row. The provenance header identifies the feature registry, the data and the commit these numbers were fitted with; every loader rejects a feature_version that differs from its engine's registry hash. See /API_ALPHA.md section 2.",
+  "feature_version": "585dd7b92b738f9da7df863dba1ac049ff10b75b60a8559baac1e49b6f3062ac",
+  "git_commit": "74c89d87165641de31d192d54a31204e0d43d18f",
+  "git_dirty": true,
+  "git_dirty_hash": "a1cb60d7b06295999e581ea66f375d920881be62214f127fa2cb5c684632ebe9",
+  "params": {
+    "EQ01": {
+      "alpha_id": "EQ01",
+      "beta": 1.1068831705729134e-07,
+      "beta_fit": 1.1068831705729134e-07,
+      "conf_scale": 2.0,
+      "dead": false,
+      "features": [
+        "micro_mid_dev_bps_v1"
+      ],
+      "fitted": true,
+      "horizon": "1s",
+      "hypothesis_confirmed": true,
+      "model": "linear_z_v1",
+      "mu": 0.01380455661246978,
+      "n_train": 80263,
+      "sigma": 1.4450104550656924,
+      "train_window": {
+        "end_ts": 1787603100184527543,
+        "start_ts": 1787529602028520532
+      },
+      "z_clip": 4.0
+    },
+    "EQ02": {
+      "alpha_id": "EQ02",
+      "beta": 2.598364714259339e-06,
+      "beta_fit": 2.598364714259339e-06,
+      "conf_scale": 2.0,
+      "dead": false,
+      "features": [
+        "ofi_norm_l1_w1s_v1"
+      ],
+      "fitted": true,
+      "horizon": "5s",
+      "hypothesis_confirmed": true,
+      "model": "linear_z_v1",
+      "mu": -0.0002840408231238961,
+      "n_train": 80027,
+      "sigma": 0.3023968982985558,
+      "train_window": {
+        "end_ts": 1787603100184527543,
+        "start_ts": 1787529602028520532
+      },
+      "z_clip": 4.0
+    },
+    "EQ03": {
+      "alpha_id": "EQ03",
+      "beta": 2.169274885144194e-06,
+      "beta_fit": 2.169274885144194e-06,
+      "conf_scale": 2.0,
+      "dead": false,
+      "features": [
+        "ofi_norm_l1_w1s_v1",
+        "ofi_norm_l5_w1s_v1",
+        "ofi_norm_l5_w5s_v1"
+      ],
+      "fitted": true,
+      "horizon": "5s",
+      "hypothesis_confirmed": true,
+      "model": "linear_z_v1",
+      "mu": -0.00014165970907901876,
+      "n_train": 80027,
+      "sigma": 0.16900684719126083,
+      "train_window": {
+        "end_ts": 1787603100184527543,
+        "start_ts": 1787529602028520532
+      },
+      "z_clip": 4.0
+    },
+    "EQ04": {
+      "alpha_id": "EQ04",
+      "beta": -4.940415999148425e-07,
+      "beta_fit": -4.940415999148425e-07,
+      "conf_scale": 2.0,
+      "dead": false,
+      "features": [
+        "trade_imbalance_w10s_v1"
+      ],
+      "fitted": true,
+      "horizon": "5s",
+      "hypothesis_confirmed": false,
+      "model": "linear_z_v1",
+      "mu": -0.004231434457915294,
+      "n_train": 43050,
+      "sigma": 0.9061214406619946,
+      "train_window": {
+        "end_ts": 1787603100184527543,
+        "start_ts": 1787529602028520532
+      },
+      "z_clip": 4.0
+    },
+    "EQ05": {
+      "alpha_id": "EQ05",
+      "beta": 3.0739804815696524e-07,
+      "beta_fit": 3.0739804815696524e-07,
+      "conf_scale": 2.0,
+      "dead": false,
+      "features": [
+        "queue_depletion_rate_bid_w1s_v1",
+        "queue_depletion_rate_ask_w1s_v1",
+        "queue_replenish_rate_bid_w1s_v1",
+        "queue_replenish_rate_ask_w1s_v1"
+      ],
+      "fitted": true,
+      "horizon": "1s",
+      "hypothesis_confirmed": true,
+      "model": "linear_z_v1",
+      "mu": -0.005757957053767577,
+      "n_train": 80215,
+      "sigma": 0.6494510192311751,
+      "train_window": {
+        "end_ts": 1787603100184527543,
+        "start_ts": 1787529602028520532
+      },
+      "z_clip": 4.0
+    },
+    "EQ06": {
+      "alpha_id": "EQ06",
+      "beta": 7.1646711756799976e-06,
+      "beta_fit": 7.1646711756799976e-06,
+      "conf_scale": 2.0,
+      "dead": false,
+      "features": [
+        "ret_vol_adj_10s_v1"
+      ],
+      "fitted": true,
+      "horizon": "10s",
+      "hypothesis_confirmed": true,
+      "model": "linear_z_v1",
+      "mu": 0.006134256989074779,
+      "n_train": 56702,
+      "sigma": 3.6905512630554465,
+      "train_window": {
+        "end_ts": 1787603100184527543,
+        "start_ts": 1787529602028520532
+      },
+      "z_clip": 4.0
+    },
+    "EQ07": {
+      "alpha_id": "EQ07",
+      "beta": -3.357586000265529e-06,
+      "beta_fit": -3.357586000265529e-06,
+      "conf_scale": 2.0,
+      "dead": false,
+      "features": [
+        "ret_vol_adj_1s_v1"
+      ],
+      "fitted": true,
+      "horizon": "10s",
+      "hypothesis_confirmed": false,
+      "model": "linear_z_v1",
+      "mu": -0.0004271203573374569,
+      "n_train": 56702,
+      "sigma": 2.007351615847936,
+      "train_window": {
+        "end_ts": 1787603100184527543,
+        "start_ts": 1787529602028520532
+      },
+      "z_clip": 4.0
+    },
+    "EQ08": {
+      "alpha_id": "EQ08",
+      "beta": -9.479596102689286e-06,
+      "beta_fit": -9.479596102689286e-06,
+      "conf_scale": 2.0,
+      "dead": false,
+      "features": [
+        "mid_price_v1",
+        "traded_volume_w10s_v1"
+      ],
+      "fitted": true,
+      "horizon": "10s",
+      "hypothesis_confirmed": false,
+      "model": "linear_z_v1",
+      "mu": 0.31216469460978163,
+      "n_train": 64190,
+      "sigma": 5.3758549488936085,
+      "train_window": {
+        "end_ts": 1787603100184527543,
+        "start_ts": 1787529602028520532
+      },
+      "z_clip": 4.0
+    },
+    "EQ09": {
+      "alpha_id": "EQ09",
+      "beta": -7.570863881692383e-06,
+      "beta_fit": -7.570863881692383e-06,
+      "conf_scale": 2.0,
+      "dead": false,
+      "features": [
+        "ret_resid_10s_v1"
+      ],
+      "fitted": true,
+      "horizon": "10s",
+      "hypothesis_confirmed": false,
+      "model": "linear_z_v1",
+      "mu": 1.7897728102131706e-07,
+      "n_train": 22563,
+      "sigma": 0.00027130957778274804,
+      "train_window": {
+        "end_ts": 1787603100184527543,
+        "start_ts": 1787529602028520532
+      },
+      "z_clip": 4.0
+    },
+    "EQ10": {
+      "alpha_id": "EQ10",
+      "beta": -1.0384579826760363e-07,
+      "beta_fit": -1.0384579826760363e-07,
+      "conf_scale": 2.0,
+      "dead": false,
+      "features": [
+        "ref_ret_1s_v1"
+      ],
+      "fitted": true,
+      "horizon": "1s",
+      "hypothesis_confirmed": false,
+      "model": "linear_z_v1",
+      "mu": -8.496817235985752e-10,
+      "n_train": 73095,
+      "sigma": 6.415451462582801e-06,
+      "train_window": {
+        "end_ts": 1787603100184527543,
+        "start_ts": 1787529602028520532
+      },
+      "z_clip": 4.0
+    },
+    "EQ11": {
+      "alpha_id": "EQ11",
+      "beta": -4.028722611060179e-06,
+      "beta_fit": -4.028722611060179e-06,
+      "conf_scale": 2.0,
+      "dead": false,
+      "features": [
+        "ret_log_1m_v1"
+      ],
+      "fitted": true,
+      "horizon": "15m",
+      "hypothesis_confirmed": false,
+      "model": "linear_z_v1",
+      "mu": -0.0018332206252977216,
+      "n_train": 49823,
+      "sigma": 0.9835889969938453,
+      "train_window": {
+        "end_ts": 1787603100184527543,
+        "start_ts": 1787529602028520532
+      },
+      "z_clip": 4.0
+    },
+    "EQ12": {
+      "alpha_id": "EQ12",
+      "beta": 2.6303830367700187e-06,
+      "beta_fit": 2.6303830367700187e-06,
+      "conf_scale": 2.0,
+      "dead": false,
+      "features": [
+        "ofi_norm_l1_w1s_v1",
+        "liq_regime_ratio_v1"
+      ],
+      "fitted": true,
+      "horizon": "5s",
+      "hypothesis_confirmed": true,
+      "model": "linear_z_v1",
+      "mu": -0.00032212967153791473,
+      "n_train": 79257,
+      "sigma": 0.30927716408385636,
+      "train_window": {
+        "end_ts": 1787603100184527543,
+        "start_ts": 1787529602028520532
+      },
+      "z_clip": 4.0
+    },
+    "FX01": {
+      "alpha_id": "FX01",
+      "beta": 2.341201428937859e-08,
+      "beta_fit": 2.341201428937859e-08,
+      "conf_scale": 2.0,
+      "dead": false,
+      "features": [
+        "micro_mid_dev_bps_v1"
+      ],
+      "fitted": true,
+      "horizon": "500ms",
+      "hypothesis_confirmed": true,
+      "model": "linear_z_v1",
+      "mu": 0.00264244441720665,
+      "n_train": 25457,
+      "sigma": 0.09139176755028924,
+      "train_window": {
+        "end_ts": 1787603100184527543,
+        "start_ts": 1787529602028520532
+      },
+      "z_clip": 4.0
+    },
+    "FX02": {
+      "alpha_id": "FX02",
+      "beta": -6.706933381533298e-07,
+      "beta_fit": -6.706933381533298e-07,
+      "conf_scale": 2.0,
+      "dead": false,
+      "features": [
+        "trade_imbalance_w1m_v1"
+      ],
+      "fitted": true,
+      "horizon": "1m",
+      "hypothesis_confirmed": false,
+      "model": "linear_z_v1",
+      "mu": -0.004271753165608634,
+      "n_train": 7081,
+      "sigma": 0.9569217530021112,
+      "train_window": {
+        "end_ts": 1787603100184527543,
+        "start_ts": 1787529602028520532
+      },
+      "z_clip": 4.0
+    },
+    "FX03": {
+      "alpha_id": "FX03",
+      "beta": -2.4119060687415503e-07,
+      "beta_fit": -2.4119060687415503e-07,
+      "conf_scale": 2.0,
+      "dead": false,
+      "features": [
+        "ofi_norm_l1_w30s_v1",
+        "ofi_norm_l5_w30s_v1"
+      ],
+      "fitted": true,
+      "horizon": "1m",
+      "hypothesis_confirmed": false,
+      "model": "linear_z_v1",
+      "mu": -0.007369643110510263,
+      "n_train": 17845,
+      "sigma": 0.494462061439517,
+      "train_window": {
+        "end_ts": 1787603100184527543,
+        "start_ts": 1787529602028520532
+      },
+      "z_clip": 4.0
+    },
+    "FX04": {
+      "alpha_id": "FX04",
+      "beta": 4.208625987175265e-07,
+      "beta_fit": 4.208625987175265e-07,
+      "conf_scale": 2.0,
+      "dead": false,
+      "features": [
+        "imbalance_l1_v1",
+        "venue_imbalance_divergence_v1"
+      ],
+      "fitted": true,
+      "horizon": "30s",
+      "hypothesis_confirmed": true,
+      "model": "linear_z_v1",
+      "mu": 0.01918175815456695,
+      "n_train": 24601,
+      "sigma": 0.39905569399711804,
+      "train_window": {
+        "end_ts": 1787603100184527543,
+        "start_ts": 1787529602028520532
+      },
+      "z_clip": 4.0
+    },
+    "FX05": {
+      "alpha_id": "FX05",
+      "beta": -6.302406377742795e-07,
+      "beta_fit": -6.302406377742795e-07,
+      "conf_scale": 2.0,
+      "dead": false,
+      "features": [
+        "ret_log_1m_v1"
+      ],
+      "fitted": true,
+      "horizon": "5m",
+      "hypothesis_confirmed": false,
+      "model": "linear_z_v1",
+      "mu": 2.81198119328627e-07,
+      "n_train": 7074,
+      "sigma": 1.7526341559477277e-05,
+      "train_window": {
+        "end_ts": 1787603100184527543,
+        "start_ts": 1787529602028520532
+      },
+      "z_clip": 4.0
+    },
+    "FX06": {
+      "alpha_id": "FX06",
+      "beta": 6.632420704425298e-07,
+      "beta_fit": 6.632420704425298e-07,
+      "conf_scale": 2.0,
+      "dead": false,
+      "features": [
+        "ret_log_1m_v1"
+      ],
+      "fitted": true,
+      "horizon": "30s",
+      "hypothesis_confirmed": true,
+      "model": "linear_z_v1",
+      "mu": 6.308846717893732e-07,
+      "n_train": 24470,
+      "sigma": 2.143747727708544e-05,
+      "train_window": {
+        "end_ts": 1787603100184527543,
+        "start_ts": 1787529602028520532
+      },
+      "z_clip": 4.0
+    },
+    "FX07": {
+      "alpha_id": "FX07",
+      "beta": -2.5833732586541145e-07,
+      "beta_fit": -2.5833732586541145e-07,
+      "conf_scale": 2.0,
+      "dead": false,
+      "features": [
+        "ref_ret_30s_v1"
+      ],
+      "fitted": true,
+      "horizon": "1m",
+      "hypothesis_confirmed": false,
+      "model": "linear_z_v1",
+      "mu": 4.841717320377914e-07,
+      "n_train": 17029,
+      "sigma": 1.6900213173970254e-05,
+      "train_window": {
+        "end_ts": 1787603100184527543,
+        "start_ts": 1787529602028520532
+      },
+      "z_clip": 4.0
+    },
+    "FX08": {
+      "alpha_id": "FX08",
+      "beta": 4.507396637629723e-06,
+      "beta_fit": 4.507396637629723e-06,
+      "conf_scale": 2.0,
+      "dead": false,
+      "features": [
+        "ret_vol_adj_1m_v1",
+        "liq_regime_flag_v1"
+      ],
+      "fitted": true,
+      "horizon": "1m",
+      "hypothesis_confirmed": true,
+      "model": "linear_z_v1",
+      "mu": 0.005242051817012538,
+      "n_train": 16959,
+      "sigma": 5.743999153428083,
+      "train_window": {
+        "end_ts": 1787603100184527543,
+        "start_ts": 1787529602028520532
+      },
+      "z_clip": 4.0
+    },
+    "FX09": {
+      "alpha_id": "FX09",
+      "beta": -5.577001798840196e-06,
+      "beta_fit": -5.577001798840196e-06,
+      "conf_scale": 2.0,
+      "dead": false,
+      "features": [
+        "ret_vol_adj_10s_v1",
+        "vol_regime_ratio_v1"
+      ],
+      "fitted": true,
+      "horizon": "1m",
+      "hypothesis_confirmed": false,
+      "model": "linear_z_v1",
+      "mu": 0.06184371005435181,
+      "n_train": 16837,
+      "sigma": 6.202045046607035,
+      "train_window": {
+        "end_ts": 1787603100184527543,
+        "start_ts": 1787529602028520532
+      },
+      "z_clip": 4.0
+    },
+    "FX10": {
+      "alpha_id": "FX10",
+      "beta": 2.4234340569942158e-06,
+      "beta_fit": 2.4234340569942158e-06,
+      "conf_scale": 2.0,
+      "dead": false,
+      "features": [
+        "ret_vol_adj_1m_v1",
+        "minute_of_day_v1"
+      ],
+      "fitted": true,
+      "horizon": "1m",
+      "hypothesis_confirmed": true,
+      "model": "linear_z_v1",
+      "mu": 0.03555117475711541,
+      "n_train": 16959,
+      "sigma": 3.2757660971437628,
+      "train_window": {
+        "end_ts": 1787603100184527543,
+        "start_ts": 1787529602028520532
+      },
+      "z_clip": 4.0
+    },
+    "FX11": {
+      "alpha_id": "FX11",
+      "beta": 5.316309541738691e-06,
+      "beta_fit": 5.316309541738691e-06,
+      "conf_scale": 2.0,
+      "dead": false,
+      "features": [
+        "vol_ratio_w10s_w1m_v1",
+        "ret_vol_adj_1m_v1"
+      ],
+      "fitted": true,
+      "horizon": "5m",
+      "hypothesis_confirmed": true,
+      "model": "linear_z_v1",
+      "mu": -0.16453503795100177,
+      "n_train": 16797,
+      "sigma": 6.930632223651231,
+      "train_window": {
+        "end_ts": 1787603100184527543,
+        "start_ts": 1787529602028520532
+      },
+      "z_clip": 4.0
+    },
+    "FX12": {
+      "alpha_id": "FX12",
+      "beta": 3.4185134648259466e-07,
+      "beta_fit": 3.4185134648259466e-07,
+      "conf_scale": 2.0,
+      "dead": false,
+      "features": [
+        "imbalance_l1_v1",
+        "venue_update_hhi_w10s_v1"
+      ],
+      "fitted": true,
+      "horizon": "1m",
+      "hypothesis_confirmed": true,
+      "model": "linear_z_v1",
+      "mu": 0.004914977268207311,
+      "n_train": 19428,
+      "sigma": 0.1148270738350692,
+      "train_window": {
+        "end_ts": 1787603100184527543,
+        "start_ts": 1787529602028520532
+      },
+      "z_clip": 4.0
+    }
+  },
+  "train_window": {
+    "end_ts": 1787603100184527543,
+    "start_ts": 1787529602028520532
+  },
+  "x-version": 2
+}

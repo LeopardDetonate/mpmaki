@@ -1,0 +1,21 @@
+{
+  "x-version": 1,
+  "doc": "docs/POLYGLOT.md",
+  "override_marker": "POLYGLOT-OVERRIDE:",
+  "new_api_token": "new-api",
+  "protected": [
+    "tests/harness/polyglot_policy.json"
+  ],
+  "frozen": [
+    {"path": "rust/marketdata/src/", "component": "events / codec", "language": "rust"},
+    {"path": "rust/orderbook/src/", "component": "order book", "language": "rust"},
+    {"path": "rust/replay/src/", "component": "replay", "language": "rust"},
+    {"path": "rust/alpha/src/", "component": "alpha scoring", "language": "rust"},
+    {"path": "rust/contracts/src/", "component": "contracts / canonical JSON / trace", "language": "rust"},
+    {"path": "rust/lifecycle/src/", "component": "lifecycle", "language": "rust"},
+    {"path": "rust/eventbus/src/", "component": "event bus", "language": "rust"},
+    {"path": "rust/telemetry/src/", "component": "telemetry / trace", "language": "rust"},
+    {"path": "cpp/src/contracts/", "component": "contracts / canonical JSON / trace", "language": "cpp"},
+    {"path": "cpp/include/iap/contracts/", "component": "contracts / canonical JSON / trace", "language": "cpp"}
+  ]
+}

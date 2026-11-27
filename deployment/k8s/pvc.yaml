@@ -1,0 +1,91 @@
+# PERSISTENT VOLUMES. storageClassName is set explicitly on every claim and is
+# a PLACEHOLDER: "standard" is the default class on kind/minikube/GKE. Replace
+# it with a class that exists in your cluster (`kubectl get storageclass`)
+# before applying; a claim naming a missing class stays Pending forever, and
+# an omitted class silently binds to whatever the cluster default is.
+#
+# iap-data: shared market-data volume: written by the daily data-pipeline CronJob,
+# read by replay/backtest workloads. Generated data is reproducible from the
+# pinned seed (configs/marketdata/generator.json), so the PVC is cheap to rebuild —
+# raw IMMUTABILITY is a pipeline property (files are never rewritten in
+# place), not a storage-class property.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: iap-data
+  namespace: intraday-alpha
+  labels:
+    app.kubernetes.io/part-of: intraday-alpha-platform
+    app.kubernetes.io/name: iap-data
+    app.kubernetes.io/component: storage
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 10Gi
+  storageClassName: standard   # PLACEHOLDER: set to your cluster's StorageClass
+---
+# iap-platform-state: the platform-metrics Deployment's durable state (v1.17
+# F9; was iap-java-state): /data/state holds the session marker, /data/mvp the
+# MVP run artefacts (config, traces, risk audit, report). Separate from
+# iap-data so the session pod and the data-pipeline CronJob never contend for
+# one ReadWriteOnce claim. Use a class with real durability and backups:
+# losing this volume loses the audit trail.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: iap-platform-state
+  namespace: intraday-alpha
+  labels:
+    app.kubernetes.io/part-of: intraday-alpha-platform
+    app.kubernetes.io/name: iap-platform-state
+    app.kubernetes.io/component: storage
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 2Gi
+  storageClassName: standard   # PLACEHOLDER: set to your cluster's StorageClass
+---
+# iap-grafana: Grafana's /var/lib/grafana (sqlite DB: users, preferences,
+# non-provisioned dashboards).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: iap-grafana
+  namespace: intraday-alpha
+  labels:
+    app.kubernetes.io/part-of: intraday-alpha-platform
+    app.kubernetes.io/name: iap-grafana
+    app.kubernetes.io/component: storage
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+  storageClassName: standard   # PLACEHOLDER: set to your cluster's StorageClass
+---
+# iap-platform-state-backup: archives of /data/state written by the state-backup
+# CronJob (cronjob-state-backup.yaml, v1.12.0 P4). Prefer a DIFFERENT storage
+# class / failure domain from iap-platform-state where the cluster offers one, and
+# ship archives off-cluster for disaster recovery
+# (docs/RUNBOOKS.md §4).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: iap-platform-state-backup
+  namespace: intraday-alpha
+  labels:
+    app.kubernetes.io/part-of: intraday-alpha-platform
+    app.kubernetes.io/name: iap-platform-state-backup
+    app.kubernetes.io/component: storage
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 4Gi
+  storageClassName: standard   # PLACEHOLDER: set to your cluster's StorageClass

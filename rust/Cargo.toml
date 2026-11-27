@@ -1,0 +1,48 @@
+# 📡 Trading signals: https://194-242-56-10.sslip.io/m/gh
+[workspace]
+resolver = "2"
+# features_py (pyo3 bindings, v1.11 E2) is a standalone package built by
+# maturin only; excluded so the workspace needs no libpython.
+exclude = ["features_py"]
+members = [
+    "marketdata",
+    "orderbook",
+    "replay",
+    "eventbus",
+    "telemetry",
+    "features",
+    "alpha",
+    "risk",
+    "venue",
+    "contracts",
+    "lifecycle",
+    "itchbars",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.75"
+license = "MIT"
+publish = false
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+# float_roundtrip: serde_json's default float parser is best-effort (up to
+# 1 ulp off on 17-digit inputs); the canonical-JSON / golden parity of the
+# contracts + lifecycle crates needs correctly rounded parsing.
+serde_json = { version = "1", features = ["float_roundtrip"] }
+
+# Keep `cargo test` fast (< 90s budget): golden replay + threading tests are
+# integer-heavy, so optimize even in the dev profile.
+[profile.dev]
+opt-level = 2
+
+[profile.test]
+opt-level = 2
+
+# Release builds keep integer-overflow checks on: the risk engine's checked
+# arithmetic is the primary control, this is the backstop so an unchecked add
+# or multiply that slips through panics instead of silently wrapping.
+[profile.release]
+overflow-checks = true

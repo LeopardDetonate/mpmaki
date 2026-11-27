@@ -1,0 +1,87 @@
+{
+  "description": "Golden ExperimentRunner reproduction: the pinned spec run on the golden equity vector (events_eq_mbo.jsonl, instrument 1) through iap.research.ExperimentRunner. Floats compare at 1e-9 abs/rel, everything else exactly; git_commit is the fixed provenance stand-in.",
+  "result": {
+    "alpha_id": "EQ03",
+    "created_ts": 1787585173508725886,
+    "dataset_version": "9c57097d26cf20c7a0f7437187d1dc9a6034d6196a91f689aa2b1ead2d71fe0a",
+    "experiment_id": "6a6a14dc35c2c9a7",
+    "feature_version": "585dd7b92b738f9da7df863dba1ac049ff10b75b60a8559baac1e49b6f3062ac",
+    "fold_consistency": 0.75,
+    "git_commit": "golden-fixture",
+    "gross_return_bps": 0.0,
+    "hit_rate": 0.49433962264150944,
+    "hypothesis_sign_confirmed": false,
+    "ic": 0.07086517388977327,
+    "leakage_detail": {
+      "ic_shifted": -0.09173099310339691,
+      "ic_time_shifted": -0.013923641580392897,
+      "ic_unshifted": -0.16153100332909945,
+      "label_guard_ok": true,
+      "median_row_gap_ns": 3188716152,
+      "passed": true,
+      "recompute_mismatches": [],
+      "recompute_n_anchors": 0,
+      "recompute_ok": null,
+      "required_shift_ratio": 0.1811283848,
+      "required_time_shift_ratio": 0.33702040580000003,
+      "shift_ok": true,
+      "suspicious_ic": 0.03,
+      "time_shift_lag_ns": 1250000000,
+      "time_shift_ok": null,
+      "time_shift_pairs": 44,
+      "truncation_ok": true
+    },
+    "leakage_passed": true,
+    "max_drawdown_bps": 0.0,
+    "model_version": "f02f49dd0daef381be157888951293578edf1f07b56d5c8cff32a36002e06a2c",
+    "n_experiments_in_ledger": 2,
+    "n_folds": 4,
+    "net_return_bps": 0.0,
+    "nw_lags": 2,
+    "rank_ic": 0.004062731969649221,
+    "sharpe": 0.0,
+    "t_stat": 1.4310041933062567,
+    "transaction_cost_bps": 0.0,
+    "turnover": 455.53831003106757,
+    "verdict": "REJECT"
+  },
+  "source": {
+    "alpha_id": "EQ03",
+    "events": "events_eq_mbo.jsonl",
+    "horizon": "5s",
+    "instrument_id": 1,
+    "seed": 1,
+    "test_row_0based": 1200
+  },
+  "spec": {
+    "alpha_id": "EQ03",
+    "configuration": {
+      "cost_multiplier": 1.0,
+      "embargo_ns": 60000000000,
+      "flatten_at_session_end": true,
+      "latency_ns": 1000000000,
+      "max_decision_age_ns": 60000000000,
+      "methods": "v2",
+      "n_folds": 4
+    },
+    "dataset_version": "9c57097d26cf20c7a0f7437187d1dc9a6034d6196a91f689aa2b1ead2d71fe0a",
+    "experiment_id": "6a6a14dc35c2c9a7",
+    "feature_version": "585dd7b92b738f9da7df863dba1ac049ff10b75b60a8559baac1e49b6f3062ac",
+    "horizon": "5s",
+    "model_version": "f02f49dd0daef381be157888951293578edf1f07b56d5c8cff32a36002e06a2c",
+    "seed": 1,
+    "test_period": {
+      "end_ts": 1787585173508725886,
+      "start_ts": 1787582205578265334
+    },
+    "train_period": {
+      "end_ts": 1787582140578265334,
+      "start_ts": 1787578200000000000
+    },
+    "validation_period": {
+      "end_ts": 1787582205578265334,
+      "start_ts": 1787582140578265334
+    }
+  },
+  "x-version": 1
+}

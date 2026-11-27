@@ -1,0 +1,965 @@
+{
+  "alpha_id": "FX06",
+  "deploy_start": 1787538602028520532,
+  "horizon": "30s",
+  "ic_baseline": {
+    "alpha_id": "FX06",
+    "baseline_kind": "oos",
+    "bucket_ns": 300000000000,
+    "feature_version": "585dd7b92b738f9da7df863dba1ac049ff10b75b60a8559baac1e49b6f3062ac",
+    "horizon": "30s",
+    "ic_mean": 0.0362313392006286,
+    "ic_std": 0.2518593595999731,
+    "kind": "ic",
+    "n_buckets_baseline": 10,
+    "name": "run_fx06_ic",
+    "source": "warmup window [1787529602028520532, 1787538602028520532) of the bundled feature frames, universe [101, 102, 103, 104, 105, 106, 107, 108]; OOS tail [1787535602028520532, 1787538602028520532) of the warmup, model fitted on its first 67%",
+    "x-version": 2
+  },
+  "n_blocks": 169,
+  "policies": {
+    "drift_triggered": {
+      "deployed_ic": 0.0338808546510021,
+      "drift_event_count": 4,
+      "final_state": "ACTIVE",
+      "gross_pnl": 0.0,
+      "ic_baseline_kind": "oos",
+      "ic_baseline_rows": 1033,
+      "lifecycle_transitions": [
+        {
+          "alpha_id": "FX06",
+          "eval_index": 3,
+          "event_ts": 1787541302028520532,
+          "from": "ACTIVE",
+          "policy": "drift_triggered",
+          "reason": "rolling_ic -0.024649 < watch gate 0.0",
+          "rolling_ic": -0.024648536905159613,
+          "to": "WATCH"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 6,
+          "event_ts": 1787544002028520532,
+          "from": "WATCH",
+          "policy": "drift_triggered",
+          "reason": "re-activation: 3 consecutive evals >= reactivate gate 0.005",
+          "rolling_ic": 0.03694986623322439,
+          "to": "ACTIVE"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 9,
+          "event_ts": 1787546702028520532,
+          "from": "ACTIVE",
+          "policy": "drift_triggered",
+          "reason": "rolling_ic -0.008340 < watch gate 0.0",
+          "rolling_ic": -0.008340463323466501,
+          "to": "WATCH"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 14,
+          "event_ts": 1787551202028520532,
+          "from": "WATCH",
+          "policy": "drift_triggered",
+          "reason": "persistent breach: CUSUM 0.010015 >= 0.01 (slack 0.0025) below watch gate 0.0",
+          "rolling_ic": -0.04946877151761155,
+          "to": "RETIRED"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 18,
+          "event_ts": 1787554802028520532,
+          "from": "RETIRED",
+          "policy": "drift_triggered",
+          "reason": "recovery from retirement: 3 consecutive evals >= reactivate gate 0.005; probation before ACTIVE",
+          "rolling_ic": 0.029773909010758253,
+          "to": "WATCH"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 21,
+          "event_ts": 1787557502028520532,
+          "from": "WATCH",
+          "policy": "drift_triggered",
+          "reason": "re-activation: 3 consecutive evals >= reactivate gate 0.005",
+          "rolling_ic": 0.04442775213466068,
+          "to": "ACTIVE"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 23,
+          "event_ts": 1787559302028520532,
+          "from": "ACTIVE",
+          "policy": "drift_triggered",
+          "reason": "rolling_ic -0.001368 < watch gate 0.0",
+          "rolling_ic": -0.0013676000112633408,
+          "to": "WATCH"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 25,
+          "event_ts": 1787561102028520532,
+          "from": "WATCH",
+          "policy": "drift_triggered",
+          "reason": "persistent breach: CUSUM 0.018319 >= 0.01 (slack 0.0025) below watch gate 0.0",
+          "rolling_ic": -0.08662771456564745,
+          "to": "RETIRED"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 34,
+          "event_ts": 1787569202028520532,
+          "from": "RETIRED",
+          "policy": "drift_triggered",
+          "reason": "recovery from retirement: 3 consecutive evals >= reactivate gate 0.005; probation before ACTIVE",
+          "rolling_ic": 0.02006094045714308,
+          "to": "WATCH"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 37,
+          "event_ts": 1787571902028520532,
+          "from": "WATCH",
+          "policy": "drift_triggered",
+          "reason": "re-activation: 3 consecutive evals >= reactivate gate 0.005",
+          "rolling_ic": 0.022994587161434273,
+          "to": "ACTIVE"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 60,
+          "event_ts": 1787592602028520532,
+          "from": "ACTIVE",
+          "policy": "drift_triggered",
+          "reason": "rolling_ic -0.020744 < watch gate 0.0",
+          "rolling_ic": -0.020744285164139623,
+          "to": "WATCH"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 64,
+          "event_ts": 1787596202028520532,
+          "from": "WATCH",
+          "policy": "drift_triggered",
+          "reason": "re-activation: 3 consecutive evals >= reactivate gate 0.005",
+          "rolling_ic": 0.02014758792138355,
+          "to": "ACTIVE"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 67,
+          "event_ts": 1787598902028520532,
+          "from": "ACTIVE",
+          "policy": "drift_triggered",
+          "reason": "rolling_ic -0.003409 < watch gate 0.0",
+          "rolling_ic": -0.003408811710896362,
+          "to": "WATCH"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 90,
+          "event_ts": 1787619602028520532,
+          "from": "WATCH",
+          "policy": "drift_triggered",
+          "reason": "re-activation: 3 consecutive evals >= reactivate gate 0.005",
+          "rolling_ic": 0.057752308838350405,
+          "to": "ACTIVE"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 94,
+          "event_ts": 1787623202028520532,
+          "from": "ACTIVE",
+          "policy": "drift_triggered",
+          "reason": "rolling_ic -0.002142 < watch gate 0.0",
+          "rolling_ic": -0.0021423602744051755,
+          "to": "WATCH"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 97,
+          "event_ts": 1787625902028520532,
+          "from": "WATCH",
+          "policy": "drift_triggered",
+          "reason": "persistent breach: CUSUM 0.011460 >= 0.01 (slack 0.0025) below watch gate 0.0",
+          "rolling_ic": -0.05180974037336184,
+          "to": "RETIRED"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 106,
+          "event_ts": 1787634002028520532,
+          "from": "RETIRED",
+          "policy": "drift_triggered",
+          "reason": "recovery from retirement: 3 consecutive evals >= reactivate gate 0.005; probation before ACTIVE",
+          "rolling_ic": 0.01891969559539248,
+          "to": "WATCH"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 113,
+          "event_ts": 1787640302028520532,
+          "from": "WATCH",
+          "policy": "drift_triggered",
+          "reason": "re-activation: 3 consecutive evals >= reactivate gate 0.005",
+          "rolling_ic": 0.0282916216460545,
+          "to": "ACTIVE"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 115,
+          "event_ts": 1787642102028520532,
+          "from": "ACTIVE",
+          "policy": "drift_triggered",
+          "reason": "rolling_ic -0.003292 < watch gate 0.0",
+          "rolling_ic": -0.0032916139122689003,
+          "to": "WATCH"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 119,
+          "event_ts": 1787645702028520532,
+          "from": "WATCH",
+          "policy": "drift_triggered",
+          "reason": "re-activation: 3 consecutive evals >= reactivate gate 0.005",
+          "rolling_ic": 0.02381426096389273,
+          "to": "ACTIVE"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 129,
+          "event_ts": 1787654702028520532,
+          "from": "ACTIVE",
+          "policy": "drift_triggered",
+          "reason": "rolling_ic -0.012819 < watch gate 0.0",
+          "rolling_ic": -0.012818795700393697,
+          "to": "WATCH"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 136,
+          "event_ts": 1787661002028520532,
+          "from": "WATCH",
+          "policy": "drift_triggered",
+          "reason": "re-activation: 3 consecutive evals >= reactivate gate 0.005",
+          "rolling_ic": 0.029838695896251637,
+          "to": "ACTIVE"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 147,
+          "event_ts": 1787670902028520532,
+          "from": "ACTIVE",
+          "policy": "drift_triggered",
+          "reason": "rolling_ic -0.017677 < watch gate 0.0",
+          "rolling_ic": -0.01767653755681084,
+          "to": "WATCH"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 152,
+          "event_ts": 1787675402028520532,
+          "from": "WATCH",
+          "policy": "drift_triggered",
+          "reason": "re-activation: 3 consecutive evals >= reactivate gate 0.005",
+          "rolling_ic": 0.04284555568670554,
+          "to": "ACTIVE"
+        }
+      ],
+      "n_evals": 169,
+      "n_ic_evals": 158,
+      "n_informative_evals": 153,
+      "net_pnl": 0.0,
+      "policy": {
+        "ic_z_threshold": -2.0,
+        "min_refit_gap_ns": 3600000000000,
+        "policy": "drift_triggered",
+        "psi_threshold": 0.25
+      },
+      "refit_count": 5,
+      "refit_events": [
+        {
+          "block": 0,
+          "n_train": 2905,
+          "reasons": [
+            "initial deployment fit"
+          ],
+          "ts": 1787538602028520532
+        },
+        {
+          "block": 29,
+          "n_train": 11799,
+          "reasons": [
+            "psi[signal]=0.256371 > threshold 0.25"
+          ],
+          "ts": 1787564702028520532
+        },
+        {
+          "block": 87,
+          "n_train": 24362,
+          "reasons": [
+            "psi[signal]=0.483072 > threshold 0.25"
+          ],
+          "ts": 1787616902028520532
+        },
+        {
+          "block": 133,
+          "n_train": 24659,
+          "reasons": [
+            "psi[signal]=0.274525 > threshold 0.25"
+          ],
+          "ts": 1787658302028520532
+        },
+        {
+          "block": 155,
+          "n_train": 24414,
+          "reasons": [
+            "psi[signal]=0.251603 > threshold 0.25"
+          ],
+          "ts": 1787678102028520532
+        }
+      ],
+      "rolling_ic_mean": 0.01637572262932388,
+      "rolling_ic_std": 0.04004649847973613,
+      "total_costs": 0.0,
+      "trade_count": 0
+    },
+    "scheduled_daily": {
+      "deployed_ic": 0.029330121766154325,
+      "drift_event_count": 4,
+      "final_state": "ACTIVE",
+      "gross_pnl": 0.0,
+      "ic_baseline_kind": "oos",
+      "ic_baseline_rows": 1033,
+      "lifecycle_transitions": [
+        {
+          "alpha_id": "FX06",
+          "eval_index": 3,
+          "event_ts": 1787541302028520532,
+          "from": "ACTIVE",
+          "policy": "scheduled_daily",
+          "reason": "rolling_ic -0.024649 < watch gate 0.0",
+          "rolling_ic": -0.024648536905159613,
+          "to": "WATCH"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 6,
+          "event_ts": 1787544002028520532,
+          "from": "WATCH",
+          "policy": "scheduled_daily",
+          "reason": "re-activation: 3 consecutive evals >= reactivate gate 0.005",
+          "rolling_ic": 0.03694986623322439,
+          "to": "ACTIVE"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 9,
+          "event_ts": 1787546702028520532,
+          "from": "ACTIVE",
+          "policy": "scheduled_daily",
+          "reason": "rolling_ic -0.008340 < watch gate 0.0",
+          "rolling_ic": -0.008340463323466501,
+          "to": "WATCH"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 14,
+          "event_ts": 1787551202028520532,
+          "from": "WATCH",
+          "policy": "scheduled_daily",
+          "reason": "persistent breach: CUSUM 0.010015 >= 0.01 (slack 0.0025) below watch gate 0.0",
+          "rolling_ic": -0.04946877151761155,
+          "to": "RETIRED"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 18,
+          "event_ts": 1787554802028520532,
+          "from": "RETIRED",
+          "policy": "scheduled_daily",
+          "reason": "recovery from retirement: 3 consecutive evals >= reactivate gate 0.005; probation before ACTIVE",
+          "rolling_ic": 0.029773909010758253,
+          "to": "WATCH"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 21,
+          "event_ts": 1787557502028520532,
+          "from": "WATCH",
+          "policy": "scheduled_daily",
+          "reason": "re-activation: 3 consecutive evals >= reactivate gate 0.005",
+          "rolling_ic": 0.04442775213466068,
+          "to": "ACTIVE"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 23,
+          "event_ts": 1787559302028520532,
+          "from": "ACTIVE",
+          "policy": "scheduled_daily",
+          "reason": "rolling_ic -0.001368 < watch gate 0.0",
+          "rolling_ic": -0.0013676000112633408,
+          "to": "WATCH"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 25,
+          "event_ts": 1787561102028520532,
+          "from": "WATCH",
+          "policy": "scheduled_daily",
+          "reason": "persistent breach: CUSUM 0.018319 >= 0.01 (slack 0.0025) below watch gate 0.0",
+          "rolling_ic": -0.08662771456564745,
+          "to": "RETIRED"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 71,
+          "event_ts": 1787602502028520532,
+          "from": "RETIRED",
+          "policy": "scheduled_daily",
+          "reason": "recovery from retirement: 3 consecutive evals >= reactivate gate 0.005; probation before ACTIVE",
+          "rolling_ic": 0.04817459781838645,
+          "to": "WATCH"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 90,
+          "event_ts": 1787619602028520532,
+          "from": "WATCH",
+          "policy": "scheduled_daily",
+          "reason": "re-activation: 3 consecutive evals >= reactivate gate 0.005",
+          "rolling_ic": 0.05770407896872374,
+          "to": "ACTIVE"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 94,
+          "event_ts": 1787623202028520532,
+          "from": "ACTIVE",
+          "policy": "scheduled_daily",
+          "reason": "rolling_ic -0.002127 < watch gate 0.0",
+          "rolling_ic": -0.002127305501260787,
+          "to": "WATCH"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 97,
+          "event_ts": 1787625902028520532,
+          "from": "WATCH",
+          "policy": "scheduled_daily",
+          "reason": "persistent breach: CUSUM 0.011449 >= 0.01 (slack 0.0025) below watch gate 0.0",
+          "rolling_ic": -0.05177383628423871,
+          "to": "RETIRED"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 106,
+          "event_ts": 1787634002028520532,
+          "from": "RETIRED",
+          "policy": "scheduled_daily",
+          "reason": "recovery from retirement: 3 consecutive evals >= reactivate gate 0.005; probation before ACTIVE",
+          "rolling_ic": 0.01882551367007415,
+          "to": "WATCH"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 113,
+          "event_ts": 1787640302028520532,
+          "from": "WATCH",
+          "policy": "scheduled_daily",
+          "reason": "re-activation: 3 consecutive evals >= reactivate gate 0.005",
+          "rolling_ic": 0.028299002095476318,
+          "to": "ACTIVE"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 115,
+          "event_ts": 1787642102028520532,
+          "from": "ACTIVE",
+          "policy": "scheduled_daily",
+          "reason": "rolling_ic -0.003284 < watch gate 0.0",
+          "rolling_ic": -0.003284054168775058,
+          "to": "WATCH"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 119,
+          "event_ts": 1787645702028520532,
+          "from": "WATCH",
+          "policy": "scheduled_daily",
+          "reason": "re-activation: 3 consecutive evals >= reactivate gate 0.005",
+          "rolling_ic": 0.02379414166025635,
+          "to": "ACTIVE"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 129,
+          "event_ts": 1787654702028520532,
+          "from": "ACTIVE",
+          "policy": "scheduled_daily",
+          "reason": "rolling_ic -0.012819 < watch gate 0.0",
+          "rolling_ic": -0.012818795700393716,
+          "to": "WATCH"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 136,
+          "event_ts": 1787661002028520532,
+          "from": "WATCH",
+          "policy": "scheduled_daily",
+          "reason": "re-activation: 3 consecutive evals >= reactivate gate 0.005",
+          "rolling_ic": 0.029799763601453186,
+          "to": "ACTIVE"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 147,
+          "event_ts": 1787670902028520532,
+          "from": "ACTIVE",
+          "policy": "scheduled_daily",
+          "reason": "rolling_ic -0.017836 < watch gate 0.0",
+          "rolling_ic": -0.017835818644397722,
+          "to": "WATCH"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 152,
+          "event_ts": 1787675402028520532,
+          "from": "WATCH",
+          "policy": "scheduled_daily",
+          "reason": "re-activation: 3 consecutive evals >= reactivate gate 0.005",
+          "rolling_ic": 0.042696079431754054,
+          "to": "ACTIVE"
+        }
+      ],
+      "n_evals": 169,
+      "n_ic_evals": 158,
+      "n_informative_evals": 153,
+      "net_pnl": 0.0,
+      "policy": {
+        "period_ns": 86400000000000,
+        "policy": "scheduled"
+      },
+      "refit_count": 2,
+      "refit_events": [
+        {
+          "block": 0,
+          "n_train": 2905,
+          "reasons": [
+            "initial deployment fit"
+          ],
+          "ts": 1787538602028520532
+        },
+        {
+          "block": 86,
+          "n_train": 24470,
+          "reasons": [
+            "scheduled: period boundary crossed (1787538602028520532 -> 1787616002028520532, period 86400000000000)"
+          ],
+          "ts": 1787616002028520532
+        }
+      ],
+      "rolling_ic_mean": 0.006586269385946931,
+      "rolling_ic_std": 0.0429009576858106,
+      "total_costs": 0.0,
+      "trade_count": 0
+    },
+    "scheduled_weekly": {
+      "deployed_ic": -0.049016622564902385,
+      "drift_event_count": 4,
+      "final_state": "RETIRED",
+      "gross_pnl": 0.0,
+      "ic_baseline_kind": "oos",
+      "ic_baseline_rows": 1033,
+      "lifecycle_transitions": [
+        {
+          "alpha_id": "FX06",
+          "eval_index": 3,
+          "event_ts": 1787541302028520532,
+          "from": "ACTIVE",
+          "policy": "scheduled_weekly",
+          "reason": "rolling_ic -0.024649 < watch gate 0.0",
+          "rolling_ic": -0.024648536905159613,
+          "to": "WATCH"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 6,
+          "event_ts": 1787544002028520532,
+          "from": "WATCH",
+          "policy": "scheduled_weekly",
+          "reason": "re-activation: 3 consecutive evals >= reactivate gate 0.005",
+          "rolling_ic": 0.03694986623322439,
+          "to": "ACTIVE"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 9,
+          "event_ts": 1787546702028520532,
+          "from": "ACTIVE",
+          "policy": "scheduled_weekly",
+          "reason": "rolling_ic -0.008340 < watch gate 0.0",
+          "rolling_ic": -0.008340463323466501,
+          "to": "WATCH"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 14,
+          "event_ts": 1787551202028520532,
+          "from": "WATCH",
+          "policy": "scheduled_weekly",
+          "reason": "persistent breach: CUSUM 0.010015 >= 0.01 (slack 0.0025) below watch gate 0.0",
+          "rolling_ic": -0.04946877151761155,
+          "to": "RETIRED"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 18,
+          "event_ts": 1787554802028520532,
+          "from": "RETIRED",
+          "policy": "scheduled_weekly",
+          "reason": "recovery from retirement: 3 consecutive evals >= reactivate gate 0.005; probation before ACTIVE",
+          "rolling_ic": 0.029773909010758253,
+          "to": "WATCH"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 21,
+          "event_ts": 1787557502028520532,
+          "from": "WATCH",
+          "policy": "scheduled_weekly",
+          "reason": "re-activation: 3 consecutive evals >= reactivate gate 0.005",
+          "rolling_ic": 0.04442775213466068,
+          "to": "ACTIVE"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 23,
+          "event_ts": 1787559302028520532,
+          "from": "ACTIVE",
+          "policy": "scheduled_weekly",
+          "reason": "rolling_ic -0.001368 < watch gate 0.0",
+          "rolling_ic": -0.0013676000112633408,
+          "to": "WATCH"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 25,
+          "event_ts": 1787561102028520532,
+          "from": "WATCH",
+          "policy": "scheduled_weekly",
+          "reason": "persistent breach: CUSUM 0.018319 >= 0.01 (slack 0.0025) below watch gate 0.0",
+          "rolling_ic": -0.08662771456564745,
+          "to": "RETIRED"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 71,
+          "event_ts": 1787602502028520532,
+          "from": "RETIRED",
+          "policy": "scheduled_weekly",
+          "reason": "recovery from retirement: 3 consecutive evals >= reactivate gate 0.005; probation before ACTIVE",
+          "rolling_ic": 0.04817459781838645,
+          "to": "WATCH"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 88,
+          "event_ts": 1787617802028520532,
+          "from": "WATCH",
+          "policy": "scheduled_weekly",
+          "reason": "persistent breach: CUSUM 0.010770 >= 0.01 (slack 0.0025) below watch gate 0.0",
+          "rolling_ic": -0.08866052555014217,
+          "to": "RETIRED"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 97,
+          "event_ts": 1787625902028520532,
+          "from": "RETIRED",
+          "policy": "scheduled_weekly",
+          "reason": "recovery from retirement: 3 consecutive evals >= reactivate gate 0.005; probation before ACTIVE",
+          "rolling_ic": 0.05199578778226391,
+          "to": "WATCH"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 100,
+          "event_ts": 1787628602028520532,
+          "from": "WATCH",
+          "policy": "scheduled_weekly",
+          "reason": "re-activation: 3 consecutive evals >= reactivate gate 0.005",
+          "rolling_ic": 0.06594993225235615,
+          "to": "ACTIVE"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 102,
+          "event_ts": 1787630402028520532,
+          "from": "ACTIVE",
+          "policy": "scheduled_weekly",
+          "reason": "rolling_ic -0.011841 < watch gate 0.0",
+          "rolling_ic": -0.011841248366475463,
+          "to": "WATCH"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 112,
+          "event_ts": 1787639402028520532,
+          "from": "WATCH",
+          "policy": "scheduled_weekly",
+          "reason": "persistent breach: CUSUM 0.010508 >= 0.01 (slack 0.0025) below watch gate 0.0",
+          "rolling_ic": -0.02432227425058631,
+          "to": "RETIRED"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 131,
+          "event_ts": 1787656502028520532,
+          "from": "RETIRED",
+          "policy": "scheduled_weekly",
+          "reason": "recovery from retirement: 3 consecutive evals >= reactivate gate 0.005; probation before ACTIVE",
+          "rolling_ic": 0.02159737166061125,
+          "to": "WATCH"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 137,
+          "event_ts": 1787661902028520532,
+          "from": "WATCH",
+          "policy": "scheduled_weekly",
+          "reason": "persistent breach: CUSUM 0.014513 >= 0.01 (slack 0.0025) below watch gate 0.0",
+          "rolling_ic": -0.0689692509196772,
+          "to": "RETIRED"
+        }
+      ],
+      "n_evals": 169,
+      "n_ic_evals": 158,
+      "n_informative_evals": 153,
+      "net_pnl": 0.0,
+      "policy": {
+        "period_ns": 604800000000000,
+        "policy": "scheduled"
+      },
+      "refit_count": 1,
+      "refit_events": [
+        {
+          "block": 0,
+          "n_train": 2905,
+          "reasons": [
+            "initial deployment fit"
+          ],
+          "ts": 1787538602028520532
+        }
+      ],
+      "rolling_ic_mean": -0.019516173266739444,
+      "rolling_ic_std": 0.03903363894866032,
+      "total_costs": 0.0,
+      "trade_count": 0
+    },
+    "static": {
+      "deployed_ic": -0.049016622564902385,
+      "drift_event_count": 4,
+      "final_state": "RETIRED",
+      "gross_pnl": 0.0,
+      "ic_baseline_kind": "oos",
+      "ic_baseline_rows": 1033,
+      "lifecycle_transitions": [
+        {
+          "alpha_id": "FX06",
+          "eval_index": 3,
+          "event_ts": 1787541302028520532,
+          "from": "ACTIVE",
+          "policy": "static",
+          "reason": "rolling_ic -0.024649 < watch gate 0.0",
+          "rolling_ic": -0.024648536905159613,
+          "to": "WATCH"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 6,
+          "event_ts": 1787544002028520532,
+          "from": "WATCH",
+          "policy": "static",
+          "reason": "re-activation: 3 consecutive evals >= reactivate gate 0.005",
+          "rolling_ic": 0.03694986623322439,
+          "to": "ACTIVE"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 9,
+          "event_ts": 1787546702028520532,
+          "from": "ACTIVE",
+          "policy": "static",
+          "reason": "rolling_ic -0.008340 < watch gate 0.0",
+          "rolling_ic": -0.008340463323466501,
+          "to": "WATCH"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 14,
+          "event_ts": 1787551202028520532,
+          "from": "WATCH",
+          "policy": "static",
+          "reason": "persistent breach: CUSUM 0.010015 >= 0.01 (slack 0.0025) below watch gate 0.0",
+          "rolling_ic": -0.04946877151761155,
+          "to": "RETIRED"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 18,
+          "event_ts": 1787554802028520532,
+          "from": "RETIRED",
+          "policy": "static",
+          "reason": "recovery from retirement: 3 consecutive evals >= reactivate gate 0.005; probation before ACTIVE",
+          "rolling_ic": 0.029773909010758253,
+          "to": "WATCH"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 21,
+          "event_ts": 1787557502028520532,
+          "from": "WATCH",
+          "policy": "static",
+          "reason": "re-activation: 3 consecutive evals >= reactivate gate 0.005",
+          "rolling_ic": 0.04442775213466068,
+          "to": "ACTIVE"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 23,
+          "event_ts": 1787559302028520532,
+          "from": "ACTIVE",
+          "policy": "static",
+          "reason": "rolling_ic -0.001368 < watch gate 0.0",
+          "rolling_ic": -0.0013676000112633408,
+          "to": "WATCH"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 25,
+          "event_ts": 1787561102028520532,
+          "from": "WATCH",
+          "policy": "static",
+          "reason": "persistent breach: CUSUM 0.018319 >= 0.01 (slack 0.0025) below watch gate 0.0",
+          "rolling_ic": -0.08662771456564745,
+          "to": "RETIRED"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 71,
+          "event_ts": 1787602502028520532,
+          "from": "RETIRED",
+          "policy": "static",
+          "reason": "recovery from retirement: 3 consecutive evals >= reactivate gate 0.005; probation before ACTIVE",
+          "rolling_ic": 0.04817459781838645,
+          "to": "WATCH"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 88,
+          "event_ts": 1787617802028520532,
+          "from": "WATCH",
+          "policy": "static",
+          "reason": "persistent breach: CUSUM 0.010770 >= 0.01 (slack 0.0025) below watch gate 0.0",
+          "rolling_ic": -0.08866052555014217,
+          "to": "RETIRED"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 97,
+          "event_ts": 1787625902028520532,
+          "from": "RETIRED",
+          "policy": "static",
+          "reason": "recovery from retirement: 3 consecutive evals >= reactivate gate 0.005; probation before ACTIVE",
+          "rolling_ic": 0.05199578778226391,
+          "to": "WATCH"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 100,
+          "event_ts": 1787628602028520532,
+          "from": "WATCH",
+          "policy": "static",
+          "reason": "re-activation: 3 consecutive evals >= reactivate gate 0.005",
+          "rolling_ic": 0.06594993225235615,
+          "to": "ACTIVE"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 102,
+          "event_ts": 1787630402028520532,
+          "from": "ACTIVE",
+          "policy": "static",
+          "reason": "rolling_ic -0.011841 < watch gate 0.0",
+          "rolling_ic": -0.011841248366475463,
+          "to": "WATCH"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 112,
+          "event_ts": 1787639402028520532,
+          "from": "WATCH",
+          "policy": "static",
+          "reason": "persistent breach: CUSUM 0.010508 >= 0.01 (slack 0.0025) below watch gate 0.0",
+          "rolling_ic": -0.02432227425058631,
+          "to": "RETIRED"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 131,
+          "event_ts": 1787656502028520532,
+          "from": "RETIRED",
+          "policy": "static",
+          "reason": "recovery from retirement: 3 consecutive evals >= reactivate gate 0.005; probation before ACTIVE",
+          "rolling_ic": 0.02159737166061125,
+          "to": "WATCH"
+        },
+        {
+          "alpha_id": "FX06",
+          "eval_index": 137,
+          "event_ts": 1787661902028520532,
+          "from": "WATCH",
+          "policy": "static",
+          "reason": "persistent breach: CUSUM 0.014513 >= 0.01 (slack 0.0025) below watch gate 0.0",
+          "rolling_ic": -0.0689692509196772,
+          "to": "RETIRED"
+        }
+      ],
+      "n_evals": 169,
+      "n_ic_evals": 158,
+      "n_informative_evals": 153,
+      "net_pnl": 0.0,
+      "policy": {
+        "policy": "static"
+      },
+      "refit_count": 1,
+      "refit_events": [
+        {
+          "block": 0,
+          "n_train": 2905,
+          "reasons": [
+            "initial deployment fit"
+          ],
+          "ts": 1787538602028520532
+        }
+      ],
+      "rolling_ic_mean": -0.019516173266739444,
+      "rolling_ic_std": 0.03903363894866032,
+      "total_costs": 0.0,
+      "trade_count": 0
+    }
+  },
+  "universe": [
+    101,
+    102,
+    103,
+    104,
+    105,
+    106,
+    107,
+    108
+  ]
+}

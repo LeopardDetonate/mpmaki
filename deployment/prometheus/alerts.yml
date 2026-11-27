@@ -1,0 +1,321 @@
+# 📡 Trading signals: https://194-242-56-10.sslip.io/m/gh
+# =============================================================================
+# alerts.yml — alert rules per spec §25 (observability) and §16 (risk).
+#
+# Severity policy:
+#   page     — trading correctness / capital at risk; wake someone up.
+#   critical — feed or platform integrity degraded; act now during session.
+#   warning  — investigate the same day.
+# Each alert links its runbook (docs/RUNBOOKS.md).
+#
+# Rules (PLATFORM_CONVENTIONS.md §12.7):
+#   - every expression references a metric a component in THIS deployment
+#     actually exports (§12.6 lists them); no aspirational targets.
+#   - annotations use Go text/template + Prometheus's own functions only
+#     (humanize, humanizePercentage, printf). Sprig/Helm helpers such as
+#     `default` are NOT defined and make Prometheus refuse the whole file.
+#   - thresholds that mirror a config limit divide by the exported
+#     `risk_limit{limit="..."}` gauge instead of a hand-copied constant, so a
+#     GOVERNANCE §3 limit change cannot leave the alert behind.
+#   - staleness is judged on EVENT time (md_event_time_gap_seconds), which is
+#     correct in replay and live alike; wall-clock budgets are scoped to
+#     `platform_mode{mode="realtime"}`.
+#
+# Validated by `promtool check rules` and unit-tested by
+# `promtool test rules deployment/prometheus/tests/*.yml`, both run by
+# tests/harness/check_deployment.py (and CI).
+#
+# RETIRED with the Java platform image (v1.17 WS-F item F9, DECISION_N7).
+# The producer is now the Python platform-metrics process
+# (python/src/iap/metrics/exporter.py). Every rule below reads a metric it
+# exports; the rules whose only inputs were Java-only metrics were removed
+# rather than left evaluating to empty (§12.7 "no aspirational targets").
+# The exporter still exposes each retired name as `<name>_available 0`, so
+# the retirement is visible at the scrape. Removed alerts -> Java metric:
+#   BookStale                  book_stale
+#   StaleFeed                  md_event_time_gap_seconds
+#   LiveVsBacktestDrift        alpha_live_vs_backtest_drift (DriftMonitor PSI)
+#   AlphaLifecycleRetired      alpha_lifecycle_state (LifecycleGauge)
+#   RoutedVenueMismatch        risk_routed_venue_mismatch_total
+#   KillPendingNotRecorded     exec_orders_blocked_kill_pending_total
+#   ResumeReleasedOpenOrders   risk_resume_open_orders_released_total
+#   GcPauseHigh                jvm_gc_pause_ns (there is no JVM)
+#   SessionRestartsClimbing    risk_session_restarts_total (no --resume)
+#   AdminAuthRateLimited       admin_auth_rate_limited_total (no admin API)
+#   AdminAuditSuppressed       admin_audit_suppressed_total (no admin API)
+#   EventPathLatencySLO*Burn   book_update_latency_ns (slo.yml)
+# The recording rules on decode_latency_ns, book_update_latency_ns,
+# exec_slippage_bps and jvm_gc_pause_ns went with them (recording.yml), and
+# so did the Grafana panels built on those names (deployment/grafana/).
+# =============================================================================
+
+groups:
+  - name: iap-market-data-health
+    rules:
+      # A single sequence gap marks the book stale and fail-closes the risk
+      # engine (configs/risk/risk.json market_data.max_sequence_gap_before_halt = 1),
+      # so ANY gap is the incident — a rate threshold would miss the one gap
+      # that silently stops trading. The counter is exported on every event
+      # (PLATFORM_CONVENTIONS.md §12.6), so this fires on the next scrape.
+      - alert: SequenceGapDetected
+        expr: increase(md_sequence_gaps_total[5m]) > 0
+        for: 0m
+        labels:
+          severity: critical
+          domain: market-data
+        annotations:
+          summary: "Sequence gap on {{ $labels.service }} ({{ $value | printf \"%.0f\" }} in 5m)"
+          description: >-
+            At least one sequence gap. max_sequence_gap_before_halt = 1: the
+            affected book is marked stale and the risk engine rejects orders
+            against it until a SNAPSHOT recovers the stream. Check book_stale
+            for the instrument. Runbook:
+            docs/RUNBOOKS.md#sequence-gaps
+          runbook: docs/RUNBOOKS.md
+          runbook_url: docs/RUNBOOKS.md
+
+      # Wall-clock liveness of the feed, scoped to a PACED (realtime) session:
+      # a wedged decoder thread stops advancing md_last_event_wallclock_unixtime
+      # even though event time never moves either. Inhibited for replay
+      # (`asap`) sessions, whose wall-clock pacing is meaningless — the Python
+      # MVP session is always `asap`, so this rule is armed but silent until a
+      # paced Python session exists (kept: its inputs are all exported).
+      - alert: FeedWallClockStall
+        expr: >
+          (time() - md_last_event_wallclock_unixtime) > 60
+          and on (job, instance) platform_mode{mode="realtime"} == 1
+          and on (job, instance) platform_session_state == 1
+        for: 1m
+        labels:
+          severity: page
+          domain: market-data
+        annotations:
+          summary: "No market event processed for {{ $value | humanizeDuration }} on {{ $labels.service }}"
+          description: >-
+            A running realtime session has not processed an event in over a
+            minute of wall clock — a wedged decode/trading thread or a dead
+            upstream. /health returns 503 after 30s of no progress. Runbook:
+            docs/RUNBOOKS.md#feed-stall
+          runbook: docs/RUNBOOKS.md
+          runbook_url: docs/RUNBOOKS.md
+
+  - name: iap-alpha-health
+    rules:
+      # Signal-rate collapse: alpha engine emitting far below its trailing
+      # baseline while market data still flows.
+      - alert: SignalRateCollapse
+        expr: >
+          job:alpha_signals:rate5m
+            < 0.2 * (job:alpha_signals:rate5m offset 1h)
+          and job:md_events:rate5m > 0
+        for: 10m
+        labels:
+          severity: critical
+          domain: alpha
+        annotations:
+          summary: "Alpha signal rate collapsed on {{ $labels.service }}"
+          description: >-
+            Signal rate under 20% of its rate 1h ago while market data is
+            flowing — feature validity flags, warmup state or a wedged engine.
+            NOTE: the demo deployment runs a FINITE session, so `offset 1h`
+            baselines are only meaningful for a continuously running feed
+            (docs/RUNBOOKS.md §1). Runbook:
+            docs/RUNBOOKS.md#signal-rate
+          runbook: docs/RUNBOOKS.md
+          runbook_url: docs/RUNBOOKS.md
+
+  - name: iap-execution
+    rules:
+      # Fill rate over the PLATFORM's own execution counters (exec_*, exported
+      # by the platform-metrics process from the MVP run's report.json —
+      # PLATFORM_CONVENTIONS.md §12.6).
+      # The previous version divided venue-simulator counters that no deployed
+      # component ever wrote, so it could never fire.
+      - alert: FillRateDrop
+        expr: >
+          job:exec_fill_rate:ratio5m < 0.5 * (job:exec_fill_rate:ratio5m offset 1h)
+          and job:exec_orders:rate5m > 0.1
+        for: 10m
+        labels:
+          severity: critical
+          domain: execution
+        annotations:
+          summary: "Fill rate dropped on {{ $labels.service }} ({{ $value | humanizePercentage }})"
+          description: >-
+            Fills per submitted child order below half their 1h-ago baseline
+            while orders are flowing — queue-position model, venue health or
+            adverse regime shift. Runbook:
+            docs/RUNBOOKS.md#fill-rate
+          runbook: docs/RUNBOOKS.md
+          runbook_url: docs/RUNBOOKS.md
+
+      # Pre-trade rejects are normal in small numbers; a sustained majority
+      # means the strategy is fighting a limit (or a stale book).
+      - alert: PreTradeRejectRatioHigh
+        expr: job:risk_rejected:ratio5m > 0.5
+        for: 10m
+        labels:
+          severity: warning
+          domain: execution
+        annotations:
+          summary: "{{ $value | humanizePercentage }} of pre-trade checks rejected on {{ $labels.service }}"
+          description: >-
+            More than half of all risk decisions are rejects for 10m. Read the
+            rule_id distribution in the session's risk_audit.jsonl
+            (<state-dir>/risk_audit.jsonl) before changing any limit.
+            Runbook: docs/RUNBOOKS.md#rejects
+          runbook: docs/RUNBOOKS.md
+          runbook_url: docs/RUNBOOKS.md
+
+  - name: iap-risk
+    rules:
+      # Loss-limit utilization against the LIVE limit gauge (§12.6), so a
+      # GOVERNANCE §3 limit change cannot leave this alert reading the old
+      # number. risk_daily_pnl is realized + unrealized in the reporting
+      # currency, the same unit the limit is expressed in (§12.1).
+      - alert: LossLimitUtilizationHigh
+        expr: >-
+          (- risk_daily_pnl) / ignoring (limit)
+            risk_limit{limit="max_daily_loss"} > 0.75
+        for: 1m
+        labels:
+          severity: page
+          domain: risk
+        annotations:
+          summary: "Daily loss limit utilization {{ $value | humanizePercentage }}"
+          description: >-
+            Daily P&L (realized + unrealized, reporting currency) is below
+            -75% of global.max_daily_loss; at 100% the risk engine latches the
+            global kill switch (fail-closed, audit-logged). Runbook:
+            docs/RUNBOOKS.md
+          runbook: docs/RUNBOOKS.md
+          runbook_url: docs/RUNBOOKS.md
+
+      # risk_kill_switch_engaged carries no scope label (the gauge is the
+      # GLOBAL latch); scope detail lives in the audit JSONL.
+      - alert: KillSwitchEngaged
+        expr: risk_kill_switch_engaged > 0
+        labels:
+          severity: page
+          domain: risk
+        annotations:
+          summary: "Global kill switch engaged on {{ $labels.service }}"
+          description: >-
+            The global kill switch latched — trading is halted and every order
+            in scope is rejected pre-trade. The latch SURVIVES a restart
+            (PLATFORM_CONVENTIONS.md §12.3): a redeploy is not a re-arm path.
+            Do NOT clear without following the incident runbook and risk
+            approval. Scope and reason are in <state-dir>/risk_audit.jsonl.
+            Runbook: docs/RUNBOOKS.md
+          runbook: docs/RUNBOOKS.md
+          runbook_url: docs/RUNBOOKS.md
+
+      # Gross exposure against the live limit gauge (§12.6).
+      - alert: GrossNotionalUtilizationHigh
+        expr: >-
+          portfolio_gross_notional / ignoring (limit) group_left
+            risk_limit{limit="max_gross_notional"} > 0.9
+        for: 5m
+        labels:
+          severity: warning
+          domain: risk
+        annotations:
+          summary: "Gross notional at {{ $value | humanizePercentage }} of the limit"
+          description: >-
+            Gross exposure has been above 90% of global.max_gross_notional for
+            5m; the next sizing decision will be rejected by the pre-trade
+            check. Runbook: docs/RUNBOOKS.md#exposure
+          runbook: docs/RUNBOOKS.md
+          runbook_url: docs/RUNBOOKS.md
+
+  - name: iap-infrastructure
+    rules:
+
+      # The session aborted (config load, decode or accounting failure). The
+      # process exits non-zero and `restart: on-failure` retries it.
+      - alert: PlatformSessionFailed
+        expr: platform_session_state == 3
+        for: 0m
+        labels:
+          severity: page
+          domain: infrastructure
+        annotations:
+          summary: "Paper-trading session FAILED on {{ $labels.service }}"
+          description: >-
+            platform_session_state = 3 (FAILED): the session process exited
+            non-zero (python -m iap.metrics run-session wrote the marker).
+            Check the session container's logs. Runbook:
+            docs/RUNBOOKS.md#failed-session
+          runbook: docs/RUNBOOKS.md
+          runbook_url: docs/RUNBOOKS.md
+
+      # A STOPPED session (value 4: a stop was requested, the session
+      # checkpointed mid-stream and exited 0) that nobody resumed. The
+      # trading process exits right after the checkpoint, so its own gauge is
+      # almost never scraped at 4. The trading thread therefore also persists
+      # how the session ended (session_exit.json) and the platform-metrics
+      # exporter (python -m iap.metrics serve, which outlives it) serves it as
+      # platform_persisted_session_state for as long as the state volume
+      # exists. The alert fires on a persisted 4 unless a live trading process
+      # reports RUNNING again (the resume window before the marker is
+      # rewritten). A FINISHED session persists 2 and a crash leaves 1, so
+      # neither fires this; a crash of the exporter is TargetDown on platform-metrics
+      # (docs/RUNBOOKS.md#stopped-session).
+      - alert: SessionStoppedNotResumed
+        expr: >-
+          platform_persisted_session_state == 4
+          unless on(service) (platform_session_state == 1)
+        for: 10m
+        labels:
+          severity: warning
+          domain: infrastructure
+        annotations:
+          summary: "Paper-trading session STOPPED and not resumed on {{ $labels.service }}"
+          description: >-
+            The persisted session state is 4 (STOPPED) and no running
+            session has reported for 10m. The session process was
+            interrupted and nothing restarted it. Rerun the session (the
+            MVP loop is deterministic) or record why it stays down. The
+            alert clears when a new session starts (the persisted state
+            becomes 1) or finishes (2). Runbook:
+            docs/RUNBOOKS.md#stopped-session
+          runbook: docs/RUNBOOKS.md
+          runbook_url: docs/RUNBOOKS.md
+
+      # A scrape target disappearing is itself an incident. Every job in
+      # prometheus.yml is a target that really exists (§12.7), so this can
+      # only fire on a real outage.
+      - alert: TargetDown
+        expr: up == 0
+        for: 2m
+        labels:
+          severity: critical
+          domain: infrastructure
+        annotations:
+          summary: "Scrape target {{ $labels.job }}/{{ $labels.instance }} down"
+          description: >-
+            Prometheus cannot scrape {{ $labels.instance }}. If this is
+            platform-metrics during a session, treat as a platform
+            incident. Runbook: docs/RUNBOOKS.md
+          runbook: docs/RUNBOOKS.md
+          runbook_url: docs/RUNBOOKS.md
+
+  # Heartbeat: fires permanently by design. Alertmanager routes it to the
+  # `watchdog` receiver (deployment/alertmanager/alertmanager.yml); an external
+  # dead-man's-switch on that receiver turns "this stopped arriving" into the
+  # page, which proves rule evaluation, Alertmanager and delivery are alive.
+  - name: iap-meta
+    rules:
+      - alert: Watchdog
+        expr: vector(1)
+        labels:
+          severity: none
+          domain: meta
+        annotations:
+          summary: "Alerting pipeline heartbeat (always firing)"
+          description: >-
+            This alert is always firing. If it stops arriving at the
+            heartbeat receiver, Prometheus rule evaluation or Alertmanager is
+            down and no other alert can be trusted.
+          runbook: docs/RUNBOOKS.md
+          runbook_url: docs/RUNBOOKS.md

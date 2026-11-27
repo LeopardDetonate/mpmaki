@@ -1,0 +1,89 @@
+# =============================================================================
+# Dockerfile.python — IAP research / data-pipeline image
+#
+# Runs the end-to-end synthetic market-data pipeline (docs/BUILD_NOTES.md):
+#   generator -> data/raw/*.jsonl -> normalize -> data/normalized/{*.jsonl,
+#   *.iap1, events.parquet, qc_report.json}
+#
+# Runnable modules in this image (all deterministic, no wall clock):
+#   python3 -m iap.marketdata ...                       (the ENTRYPOINT below)
+#   python3 -m iap.mvp run    --repo-root /app --out /data/mvp/<run_id>
+#   python3 -m iap.mvp replay --repo-root /app --run /data/mvp/<run_id>
+#   python3 -m iap.mvp verify --repo-root /app
+#   python3 -m iap.mvp explain --run /data/mvp/<run_id> <parent_order_id>
+#   (docs/MVP.md; --repo-root names the directory configs/ and research/ are
+#   baked under — the MVP resolves its reference documents against it;
+#   schemas come from $IAP_SCHEMA_DIR, set below; proven outside Docker by
+#   tests/integration/test_installed_package.py).
+#
+# Build (from the REPO ROOT — the build context must contain python/, configs/,
+# schemas/, tests/golden/):
+#   docker build -f deployment/docker/Dockerfile.python -t iap/python:1.0.0 .
+#
+# Image pinning policy (docs/governance/SECURITY.md): base images are pinned by
+# digest in every Dockerfile (tag kept for readability); Dependabot's docker
+# ecosystem proposes bumps. The built iap/* images are pinned by digest in the
+# release manifest produced by .github/workflows/release.yml.
+# =============================================================================
+FROM python:3.11-slim@sha256:673719e071ecf27434fd2635bbd8d00f49f4fdd81f243143438a42ced8bedf60
+
+# Apply Debian security updates published after the base digest was cut, so
+# the image scan (HIGH/CRITICAL, fixed only) stays clean between base bumps.
+RUN apt-get update && \
+    apt-get upgrade -y --no-install-recommends && \
+    rm -rf /var/lib/apt/lists/*
+
+# Never run as root in production images.
+RUN groupadd --gid 10001 iap && \
+    useradd --uid 10001 --gid iap --create-home --shell /usr/sbin/nologin iap
+
+WORKDIR /app
+
+# Configuration and schemas are baked read-only; at runtime they may be
+# overridden by a mounted volume/ConfigMap (deployment/k8s/) — configs are
+# data, secrets NEVER live here (SECURITY.md).  schemas/ is copied BEFORE the
+# install: python/setup.py packages it into the wheel as iap/_schemas, so the
+# installed package validates contracts even without the checkout.
+COPY configs configs
+COPY schemas schemas
+
+# `pip install ./python` installs the package with its declared dependencies
+# (python/pyproject.toml: numpy, pandas, scipy, scikit-learn, pyarrow,
+# jsonschema): the market-data pipeline needs only the stdlib + pyarrow, the
+# MVP loop (iap.mvp) needs numpy + pandas for alpha scoring and the portfolio
+# optimizer.  The test suite (pytest, pyyaml: the `dev` extra) is NOT installed.
+COPY python/pyproject.toml python/pyproject.toml
+COPY python/setup.py python/setup.py
+COPY python/requirements-image.txt python/requirements-image.txt
+COPY python/src python/src
+# requirements-image.txt: the runtime dependencies (+ setuptools to build the
+# local package) at the exact versions CI tests against, every file pinned
+# by sha256 (--require-hashes; generated from requirements-image.in).  The
+# local package itself is then installed with --no-deps --no-build-isolation
+# so nothing un-hashed is fetched.
+RUN pip install --no-cache-dir --require-hashes -r python/requirements-image.txt && \
+    pip install --no-cache-dir --no-deps --no-build-isolation ./python
+# The MVP's alpha lifecycle registry (configs/mvp/mvp.json reference.alpha_registry).
+COPY research/alpha_registry.json research/alpha_registry.json
+
+# Generated market data goes to a volume, never into the image layer.
+RUN mkdir -p /data && chown -R iap:iap /data /app
+VOLUME ["/data"]
+
+USER iap
+ENV PYTHONUNBUFFERED=1
+# Contracts are validated against /app/schemas (the same files the wheel
+# carries; an explicit override beats the packaged copy —
+# iap.contracts.versions.schema_dir).  Every runnable module above (iap.mvp,
+# iap.store, iap.lifecycle, iap.research) validates typed documents, so this
+# is what makes the documented commands executable as written.
+ENV IAP_SCHEMA_DIR=/app/schemas
+
+# Healthcheck: the pipeline is a batch job; "healthy" means the interpreter and
+# the installed package import cleanly (compose gates ordering on successful
+# completion, not on this healthcheck).
+HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
+    CMD python3 -c "import iap.marketdata" || exit 1
+
+# Deterministic pipeline run: identical seed => bit-identical outputs.
+ENTRYPOINT ["python3", "-m", "iap.marketdata", "--configs-dir", "/app/configs", "--out", "/data"]

@@ -1,0 +1,360 @@
+# 📡 Trading signals: https://194-242-56-10.sslip.io/m/gh
+# =============================================================================
+# promtool test rules — unit tests for the alerting rules (proposed tests 14
+# and 15 of the round-3 PLATFORM review, plus the sequence-gap and kill-switch
+# regressions).
+#
+# Run:  promtool test rules deployment/prometheus/tests/alerts_test.yml
+# (also run by tests/harness/check_deployment.py and CI)
+# =============================================================================
+
+rule_files:
+  - ../alerts.yml
+  - ../recording.yml
+
+evaluation_interval: 15s
+
+tests:
+  # ---------------------------------------------------------------------------
+  # Test 14 — StaleFeed on a replayed (historical) session must NOT fire.
+  # Regression: the old rule compared wall clock to the REPLAYED event time
+  # (`time() - md_last_event_unixtime > 5`), so every historical replay paged
+  # after one minute. The rule now reads the event-time gap between
+  # consecutive events, which is small on a healthy replay.
+  # ---------------------------------------------------------------------------
+  - interval: 15s
+    name: Watchdog fires permanently (heartbeat, no input series needed)
+    input_series: []
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: Watchdog
+        exp_alerts:
+          - exp_labels:
+              alertname: Watchdog
+              severity: none
+              domain: meta
+            exp_annotations:
+              summary: "Alerting pipeline heartbeat (always firing)"
+              runbook: docs/RUNBOOKS.md
+              runbook_url: docs/RUNBOOKS.md
+              description: >-
+                This alert is always firing. If it stops arriving at the
+                heartbeat receiver, Prometheus rule evaluation or Alertmanager is
+                down and no other alert can be trusted.
+
+  - interval: 15s
+    name: StaleFeed does not fire on a replayed session with 10-day-old data
+    input_series:
+      # event time ~ 2026-08-22, i.e. ~10 days behind wall clock
+      - series: 'md_last_event_unixtime{job="platform-metrics",service="platform-metrics"}'
+        values: '1787583604+15x40'
+      - series: 'md_event_time_gap_seconds{job="platform-metrics",service="platform-metrics"}'
+        values: '0.3+0x40'
+      - series: 'platform_mode{job="platform-metrics",service="platform-metrics",mode="asap"}'
+        values: '1+0x40'
+      - series: 'platform_session_state{job="platform-metrics",service="platform-metrics"}'
+        values: '1+0x40'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: StaleFeed
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: FeedWallClockStall
+        exp_alerts: []
+
+  # ---------------------------------------------------------------------------
+  # A wedged realtime session (no event processed for minutes of wall clock)
+  # fires FeedWallClockStall; the same series in `asap` mode does not.
+  # ---------------------------------------------------------------------------
+  - interval: 15s
+    name: FeedWallClockStall is scoped to realtime sessions
+    input_series:
+      - series: 'md_last_event_wallclock_unixtime{job="platform-metrics",service="platform-metrics"}'
+        values: '0+0x40'        # frozen: never advances
+      - series: 'platform_mode{job="platform-metrics",service="platform-metrics",mode="realtime"}'
+        values: '1+0x40'
+      - series: 'platform_session_state{job="platform-metrics",service="platform-metrics"}'
+        values: '1+0x40'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: FeedWallClockStall
+        exp_alerts:
+          - exp_labels:
+              alertname: FeedWallClockStall
+              severity: page
+              domain: market-data
+              job: platform-metrics
+              service: platform-metrics
+            exp_annotations:
+              summary: "No market event processed for 5m 0s on platform-metrics"
+              runbook: docs/RUNBOOKS.md
+              runbook_url: docs/RUNBOOKS.md
+              description: >-
+                A running realtime session has not processed an event in over a
+                minute of wall clock — a wedged decode/trading thread or a dead
+                upstream. /health returns 503 after 30s of no progress. Runbook:
+                docs/RUNBOOKS.md#feed-stall
+
+  # ---------------------------------------------------------------------------
+  # Test 15 — loss-limit utilization is computed against the EXPORTED limit
+  # gauge, not a hand-copied constant: -190,000 against a 250,000 limit is 76%
+  # and pages; the same P&L against a 500,000 limit does not.
+  # ---------------------------------------------------------------------------
+  - interval: 15s
+    name: LossLimitUtilizationHigh fires at 76 percent of the live limit
+    input_series:
+      - series: 'risk_daily_pnl{job="platform-metrics",service="platform-metrics"}'
+        values: '-190000+0x20'
+      - series: 'risk_limit{job="platform-metrics",service="platform-metrics",limit="max_daily_loss"}'
+        values: '250000+0x20'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: LossLimitUtilizationHigh
+        exp_alerts:
+          - exp_labels:
+              alertname: LossLimitUtilizationHigh
+              severity: page
+              domain: risk
+              job: platform-metrics
+              service: platform-metrics
+            exp_annotations:
+              summary: "Daily loss limit utilization 76%"
+              runbook: docs/RUNBOOKS.md
+              runbook_url: docs/RUNBOOKS.md
+              description: >-
+                Daily P&L (realized + unrealized, reporting currency) is below
+                -75% of global.max_daily_loss; at 100% the risk engine latches the
+                global kill switch (fail-closed, audit-logged). Runbook:
+                docs/RUNBOOKS.md
+
+  - interval: 15s
+    name: LossLimitUtilizationHigh follows an approved limit override
+    input_series:
+      - series: 'risk_daily_pnl{job="platform-metrics",service="platform-metrics"}'
+        values: '-190000+0x20'
+      - series: 'risk_limit{job="platform-metrics",service="platform-metrics",limit="max_daily_loss"}'
+        values: '500000+0x20'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: LossLimitUtilizationHigh
+        exp_alerts: []
+
+  # ---------------------------------------------------------------------------
+  # A SINGLE sequence gap is an incident (max_sequence_gap_before_halt = 1).
+  # The old `rate > 0.1 for 2m` rule needed ~12 gaps/minute to notice.
+  # ---------------------------------------------------------------------------
+  - interval: 15s
+    name: One sequence gap fires SequenceGapDetected
+    input_series:
+      - series: 'md_sequence_gaps_total{job="platform-metrics",service="platform-metrics"}'
+        values: '0 0 0 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: SequenceGapDetected
+        exp_alerts:
+          - exp_labels:
+              alertname: SequenceGapDetected
+              severity: critical
+              domain: market-data
+              job: platform-metrics
+              service: platform-metrics
+            exp_annotations:
+              summary: "Sequence gap on platform-metrics (1 in 5m)"
+              runbook: docs/RUNBOOKS.md
+              runbook_url: docs/RUNBOOKS.md
+              description: >-
+                At least one sequence gap. max_sequence_gap_before_halt = 1: the
+                affected book is marked stale and the risk engine rejects orders
+                against it until a SNAPSHOT recovers the stream. Check book_stale
+                for the instrument. Runbook:
+                docs/RUNBOOKS.md#sequence-gaps
+  # ---------------------------------------------------------------------------
+  # The kill-switch page renders (this is the rule whose `default` template
+  # function made Prometheus refuse the ENTIRE alerts.yml at load time).
+  # ---------------------------------------------------------------------------
+  - interval: 15s
+    name: KillSwitchEngaged renders its annotations
+    input_series:
+      - series: 'risk_kill_switch_engaged{job="platform-metrics",service="platform-metrics"}'
+        values: '0 0 1 1 1 1'
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: KillSwitchEngaged
+        exp_alerts:
+          - exp_labels:
+              alertname: KillSwitchEngaged
+              severity: page
+              domain: risk
+              job: platform-metrics
+              service: platform-metrics
+            exp_annotations:
+              summary: "Global kill switch engaged on platform-metrics"
+              runbook: docs/RUNBOOKS.md
+              runbook_url: docs/RUNBOOKS.md
+              description: >-
+                The global kill switch latched — trading is halted and every order
+                in scope is rejected pre-trade. The latch SURVIVES a restart
+                (PLATFORM_CONVENTIONS.md §12.3): a redeploy is not a re-arm path.
+                Do NOT clear without following the incident runbook and risk
+                approval. Scope and reason are in <state-dir>/risk_audit.jsonl.
+                Runbook: docs/RUNBOOKS.md
+
+  # ---------------------------------------------------------------------------
+  # A failed session pages immediately.
+  # ---------------------------------------------------------------------------
+  - interval: 15s
+    name: PlatformSessionFailed pages on state 3
+    input_series:
+      - series: 'platform_session_state{job="platform-metrics",service="platform-metrics"}'
+        values: '1 1 3 3 3 3'
+    alert_rule_test:
+      - eval_time: 30s
+        alertname: PlatformSessionFailed
+        exp_alerts:
+          - exp_labels:
+              alertname: PlatformSessionFailed
+              severity: page
+              domain: infrastructure
+              job: platform-metrics
+              service: platform-metrics
+            exp_annotations:
+              summary: "Paper-trading session FAILED on platform-metrics"
+              runbook: docs/RUNBOOKS.md
+              runbook_url: docs/RUNBOOKS.md
+              description: >-
+                platform_session_state = 3 (FAILED): the session process exited
+                non-zero (python -m iap.metrics run-session wrote the marker).
+                Check the session container's logs. Runbook:
+                docs/RUNBOOKS.md#failed-session
+
+  # ---------------------------------------------------------------------------
+  # v1.3.0 safety rules. platform_session_state 4 (STOPPED): the trading
+  # process exits right after setting it, so its own series goes stale and is
+  # almost never scraped at 4. The rule therefore reads the PERSISTED state
+  # (platform_persisted_session_state, served by the platform-metrics
+  # exporter from session_exit.json) and is suppressed while a live trading
+  # process reports RUNNING.
+  # ---------------------------------------------------------------------------
+  - interval: 15s
+    name: SessionStoppedNotResumed fires 10m after a persisted STOPPED that nobody resumed
+    input_series:
+      # the trading process was scraped RUNNING, then went away (no 4 scraped)
+      - series: 'platform_session_state{job="platform-metrics",service="platform-metrics"}'
+        values: '1 1 1 stale'
+      # the exporter keeps serving the persisted 4 from the stop on
+      - series: 'platform_persisted_session_state{job="platform-metrics",service="platform-metrics"}'
+        values: '1 1 1 4+0x80'
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: SessionStoppedNotResumed
+        exp_alerts: []          # `for: 10m` not yet satisfied
+      - eval_time: 12m
+        alertname: SessionStoppedNotResumed
+        exp_alerts:
+          - exp_labels:
+              alertname: SessionStoppedNotResumed
+              severity: warning
+              domain: infrastructure
+              job: platform-metrics
+              service: platform-metrics
+            exp_annotations:
+              summary: "Paper-trading session STOPPED and not resumed on platform-metrics"
+              runbook: docs/RUNBOOKS.md
+              runbook_url: docs/RUNBOOKS.md
+              description: >-
+                The persisted session state is 4 (STOPPED) and no running
+                session has reported for 10m. The session process was
+                interrupted and nothing restarted it. Rerun the session (the
+                MVP loop is deterministic) or record why it stays down. The
+                alert clears when a new session starts (the persisted state
+                becomes 1) or finishes (2). Runbook:
+                docs/RUNBOOKS.md#stopped-session
+      - eval_time: 12m
+        alertname: PlatformSessionFailed
+        exp_alerts: []          # a stop is not a failure
+
+  - interval: 15s
+    name: SessionStoppedNotResumed stays silent once the session is resumed
+    input_series:
+      # stopped at 45s, resumed at 14m45s: the trading process reports
+      # RUNNING again and the persisted marker becomes 1
+      - series: 'platform_session_state{job="platform-metrics",service="platform-metrics"}'
+        values: '1 1 1 stale _x55 1+0x60'
+      - series: 'platform_persisted_session_state{job="platform-metrics",service="platform-metrics"}'
+        values: '1 1 1 4+0x55 1+0x60'
+    alert_rule_test:
+      - eval_time: 13m
+        alertname: SessionStoppedNotResumed
+        exp_alerts:
+          - exp_labels:
+              alertname: SessionStoppedNotResumed
+              severity: warning
+              domain: infrastructure
+              job: platform-metrics
+              service: platform-metrics
+            exp_annotations:
+              summary: "Paper-trading session STOPPED and not resumed on platform-metrics"
+              runbook: docs/RUNBOOKS.md
+              runbook_url: docs/RUNBOOKS.md
+              description: >-
+                The persisted session state is 4 (STOPPED) and no running
+                session has reported for 10m. The session process was
+                interrupted and nothing restarted it. Rerun the session (the
+                MVP loop is deterministic) or record why it stays down. The
+                alert clears when a new session starts (the persisted state
+                becomes 1) or finishes (2). Runbook:
+                docs/RUNBOOKS.md#stopped-session
+      - eval_time: 20m
+        alertname: SessionStoppedNotResumed
+        exp_alerts: []
+
+  - interval: 15s
+    name: SessionStoppedNotResumed is suppressed while a live process reports RUNNING over a not-yet-rewritten marker
+    input_series:
+      - series: 'platform_session_state{job="platform-metrics",service="platform-metrics"}'
+        values: '1+0x80'
+      - series: 'platform_persisted_session_state{job="platform-metrics",service="platform-metrics"}'
+        values: '4+0x80'
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: SessionStoppedNotResumed
+        exp_alerts: []
+
+  - interval: 15s
+    name: SessionStoppedNotResumed stays silent after a FINISHED session and after a crash
+    input_series:
+      # FINISHED persists 2; the trading target is gone
+      - series: 'platform_persisted_session_state{job="platform-metrics",service="finished"}'
+        values: '1 1 2+0x80'
+      # a crash leaves the RUNNING marker (1) behind
+      - series: 'platform_persisted_session_state{job="platform-metrics",service="crashed"}'
+        values: '1 1 1+0x80'
+      # no session has ever run here (-1) / unreadable marker (-2)
+      - series: 'platform_persisted_session_state{job="platform-metrics",service="fresh"}'
+        values: '-1+0x80'
+      - series: 'platform_persisted_session_state{job="platform-metrics",service="garbled"}'
+        values: '-2+0x80'
+      # the crashed trading target is down: TargetDown, not this alert
+      - series: 'up{job="platform-metrics",service="crashed"}'
+        values: '1 1 0+0x80'
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: SessionStoppedNotResumed
+        exp_alerts: []
+      - eval_time: 12m
+        alertname: TargetDown
+        exp_alerts:
+          - exp_labels:
+              alertname: TargetDown
+              severity: critical
+              domain: infrastructure
+              job: platform-metrics
+              service: crashed
+            exp_annotations:
+              summary: "Scrape target platform-metrics/ down"
+              runbook: docs/RUNBOOKS.md
+              runbook_url: docs/RUNBOOKS.md
+              description: >-
+                Prometheus cannot scrape . If this is
+                platform-metrics during a session, treat as a platform
+                incident. Runbook: docs/RUNBOOKS.md

@@ -1,0 +1,2650 @@
+# GENERATED FILE — do not edit by hand.
+# Source of truth: configs/**/*.json (key = relative path, '/' encoded as '__')
+# Regenerate: python3 deployment/k8s/generate_configmaps.py
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: iap-configs
+  namespace: intraday-alpha
+  labels:
+    app.kubernetes.io/part-of: intraday-alpha-platform
+    app.kubernetes.io/component: config
+    app.kubernetes.io/managed-by: generate-configmaps
+data:
+  agents__llm.json: |
+    {
+      "x-version": 1,
+      "description": "v1.17 E1: LLM spend policy and per-role model pins (iap.llm.prices.load_llm_config). Caps are enforced by iap.llm.budget.Budget against the shared spend ledger (iap.llm.spend) before every model call. Pins are dated snapshots: `model` is an explicit id listed in configs/reference/llm_prices.json, `pinned` the date the pin was decided; a session records the pin and the price table's `checked` date it ran under. Change a pin in its own PR.",
+      "monthly_cap_usd": 30.0,
+      "per_run_budget_usd": 1.0,
+      "alert_fraction": 0.8,
+      "pins": {
+        "research": {"model": "claude-sonnet-5-5", "pinned": "2026-10-16"},
+        "ops": {"model": "claude-haiku-5-5", "pinned": "2026-10-16"},
+        "docs": {"model": "claude-haiku-5-5", "pinned": "2026-10-16"},
+        "eval": {"model": "claude-haiku-5-5", "pinned": "2026-10-16"}
+      }
+    }
+  execution__execution.json: |
+    {
+      "x-version": 2,
+      "description": "Execution/SOR controls consumed by the Java BacktestEngine/PaperTrading (ConfigService.executionLimits/sorOptions) and the research cost model. ENFORCED (PLATFORM_CONVENTIONS.md section 11.3-11.4): defaults.max_participation (share of session volume a child may take), defaults.min_slice_interval_ns (per-instrument child spacing), defaults.latency_budget_ns (decision-to-arrival budget; a venue path slower than it blocks the child), defaults.max_child_qty (algo slices above it are split), sor.prefer_rebate and sor.max_venue_latency_ns (venues with a slower latency_mean_ns are ineligible; a stale/halted venue is never eligible). Violations block the order and are counted (BacktestEngine.Counters).",
+      "defaults": {
+        "algo": "TWAP",
+        "max_child_qty": 1000,
+        "max_participation": 0.05,
+        "min_slice_interval_ns": 500000000,
+        "latency_budget_ns": 2000000,
+        "seed": 20260829
+      },
+      "algos": {
+        "TWAP": {
+          "slices": 20
+        },
+        "VWAP": {
+          "volume_curve": "time_of_day_default"
+        },
+        "POV": {
+          "target_participation": 0.05
+        },
+        "IS": {
+          "risk_aversion": 1.0
+        }
+      },
+      "cost_model": {
+        "description": "Research-backtester cost model (iap.backtest.costs): cost = half_spread + fee + impact, with qty_unit = lot_size for FX and 1 for equities (base units). impact_model names the research impact rule (x-version 2, v1.5.0): 'sqrt' (default) is impact_bps = sqrt_impact_coeff_bps * sqrt(|child_qty| * qty_unit / adv), the coefficient being the impact in bps of trading one full ADV; 'linear' is the legacy rule impact_bps = impact_coeff_bps_per_pct_adv * (|child_qty| * qty_unit / adv * 100). The execution simulator (C++/Java/Python rule 6) reads impact_coeff_bps_per_pct_adv only and stays linear. Fees mirror configs/venues/venues.json primary venues (XV1 equities taker, PRI FX).",
+        "impact_model": "sqrt",
+        "sqrt_impact_coeff_bps": 100.0,
+        "impact_coeff_bps_per_pct_adv": 2.0,
+        "equity_taker_fee_per_share": 0.003,
+        "fx_commission_per_million": 2.5,
+        "cost_multipliers_stress": [0.5, 1.0, 2.0],
+        "latency_shift_events_stress": [0, 1, 5]
+      },
+      "sor": {
+        "eq_venues": [
+          "XV1",
+          "XV2"
+        ],
+        "fx_venues": [
+          "PRI",
+          "LP1",
+          "LP2"
+        ],
+        "prefer_rebate": true,
+        "max_venue_latency_ns": 1000000
+      }
+    }
+  instruments__instruments.json: |
+    {
+      "x-version": 1,
+      "description": "Synthetic universe. tick_size: real price per tick; lot_size: base units per board lot (EQ shares) / 1 qty unit = 1,000 base ccy (FX). adv in base units/day.",
+      "calendar": {
+        "trading_days": [
+          "2026-08-24",
+          "2026-08-25",
+          "2026-08-26",
+          "2026-08-27",
+          "2026-08-28"
+        ],
+        "timezone": "UTC",
+        "description": "Explicit synthetic trading calendar (YYYY-MM-DD, sorted). Sessions below are defined in their own IANA timezone (UTC for the synthetic venues) and converted via zoneinfo; fx_week defines the weekly FX open/close window in New York time."
+      },
+      "sessions": {
+        "EQUITY": {
+          "timezone": "UTC",
+          "open": "13:30:00",
+          "close": "20:00:00",
+          "open_auction": "13:30:00",
+          "close_auction": "20:00:00"
+        },
+        "ETF": {
+          "timezone": "UTC",
+          "open": "13:30:00",
+          "close": "20:00:00",
+          "open_auction": "13:30:00",
+          "close_auction": "20:00:00"
+        },
+        "FX": {
+          "timezone": "UTC",
+          "open": "00:00:00",
+          "close": "21:00:00"
+        }
+      },
+      "fx_week": {
+        "timezone": "America/New_York",
+        "open_weekday": 6,
+        "open": "17:00:00",
+        "close_weekday": 4,
+        "close": "17:00:00"
+      },
+      "instruments": [
+        {
+          "symbol": "SYN.EQ.001",
+          "instrument_id": 1,
+          "asset_class": "EQUITY",
+          "currency": "USD",
+          "tick_size": 0.01,
+          "lot_size": 100,
+          "ref_price": 24.5,
+          "adv": 38000000,
+          "venues": [
+            "XV1",
+            "XV2"
+          ]
+        },
+        {
+          "symbol": "SYN.EQ.002",
+          "instrument_id": 2,
+          "asset_class": "EQUITY",
+          "currency": "USD",
+          "tick_size": 0.01,
+          "lot_size": 100,
+          "ref_price": 31.2,
+          "adv": 22000000,
+          "venues": [
+            "XV1",
+            "XV2"
+          ]
+        },
+        {
+          "symbol": "SYN.EQ.003",
+          "instrument_id": 3,
+          "asset_class": "EQUITY",
+          "currency": "USD",
+          "tick_size": 0.01,
+          "lot_size": 100,
+          "ref_price": 47.8,
+          "adv": 15000000,
+          "venues": [
+            "XV1",
+            "XV2"
+          ]
+        },
+        {
+          "symbol": "SYN.EQ.004",
+          "instrument_id": 4,
+          "asset_class": "EQUITY",
+          "currency": "USD",
+          "tick_size": 0.01,
+          "lot_size": 100,
+          "ref_price": 62.35,
+          "adv": 12000000,
+          "venues": [
+            "XV1",
+            "XV2"
+          ]
+        },
+        {
+          "symbol": "SYN.EQ.005",
+          "instrument_id": 5,
+          "asset_class": "EQUITY",
+          "currency": "USD",
+          "tick_size": 0.01,
+          "lot_size": 100,
+          "ref_price": 88.1,
+          "adv": 9000000,
+          "venues": [
+            "XV1",
+            "XV2"
+          ]
+        },
+        {
+          "symbol": "SYN.EQ.006",
+          "instrument_id": 6,
+          "asset_class": "EQUITY",
+          "currency": "USD",
+          "tick_size": 0.01,
+          "lot_size": 100,
+          "ref_price": 105.4,
+          "adv": 7500000,
+          "venues": [
+            "XV1",
+            "XV2"
+          ]
+        },
+        {
+          "symbol": "SYN.EQ.007",
+          "instrument_id": 7,
+          "asset_class": "EQUITY",
+          "currency": "USD",
+          "tick_size": 0.01,
+          "lot_size": 100,
+          "ref_price": 142.75,
+          "adv": 6000000,
+          "venues": [
+            "XV1",
+            "XV2"
+          ]
+        },
+        {
+          "symbol": "SYN.EQ.008",
+          "instrument_id": 8,
+          "asset_class": "EQUITY",
+          "currency": "USD",
+          "tick_size": 0.01,
+          "lot_size": 100,
+          "ref_price": 189.6,
+          "adv": 4500000,
+          "venues": [
+            "XV1",
+            "XV2"
+          ]
+        },
+        {
+          "symbol": "SYN.EQ.009",
+          "instrument_id": 9,
+          "asset_class": "EQUITY",
+          "currency": "USD",
+          "tick_size": 0.01,
+          "lot_size": 100,
+          "ref_price": 256.3,
+          "adv": 3000000,
+          "venues": [
+            "XV1",
+            "XV2"
+          ]
+        },
+        {
+          "symbol": "SYN.EQ.010",
+          "instrument_id": 10,
+          "asset_class": "EQUITY",
+          "currency": "USD",
+          "tick_size": 0.01,
+          "lot_size": 100,
+          "ref_price": 412.9,
+          "adv": 1800000,
+          "venues": [
+            "XV1",
+            "XV2"
+          ]
+        },
+        {
+          "symbol": "SYN.ETF.IDX",
+          "instrument_id": 11,
+          "asset_class": "ETF",
+          "currency": "USD",
+          "tick_size": 0.01,
+          "lot_size": 100,
+          "ref_price": 402.5,
+          "adv": 65000000,
+          "venues": [
+            "XV1",
+            "XV2"
+          ],
+          "underlying": [
+            "SYN.EQ.001",
+            "SYN.EQ.002",
+            "SYN.EQ.003",
+            "SYN.EQ.004",
+            "SYN.EQ.005",
+            "SYN.EQ.006",
+            "SYN.EQ.007",
+            "SYN.EQ.008",
+            "SYN.EQ.009",
+            "SYN.EQ.010"
+          ]
+        },
+        {
+          "symbol": "EUR/USD",
+          "instrument_id": 101,
+          "asset_class": "FX",
+          "base_currency": "EUR",
+          "quote_currency": "USD",
+          "tick_size": 1e-05,
+          "lot_size": 1000,
+          "ref_price": 1.0865,
+          "adv": 4000000000,
+          "venues": [
+            "LP1",
+            "LP2",
+            "PRI"
+          ],
+          "pip": 0.0001
+        },
+        {
+          "symbol": "GBP/USD",
+          "instrument_id": 102,
+          "asset_class": "FX",
+          "base_currency": "GBP",
+          "quote_currency": "USD",
+          "tick_size": 1e-05,
+          "lot_size": 1000,
+          "ref_price": 1.2734,
+          "adv": 4000000000,
+          "venues": [
+            "LP1",
+            "LP2",
+            "PRI"
+          ],
+          "pip": 0.0001
+        },
+        {
+          "symbol": "USD/JPY",
+          "instrument_id": 103,
+          "asset_class": "FX",
+          "base_currency": "USD",
+          "quote_currency": "JPY",
+          "tick_size": 0.001,
+          "lot_size": 1000,
+          "ref_price": 147.52,
+          "adv": 4000000000,
+          "venues": [
+            "LP1",
+            "LP2",
+            "PRI"
+          ],
+          "pip": 0.01
+        },
+        {
+          "symbol": "AUD/USD",
+          "instrument_id": 104,
+          "asset_class": "FX",
+          "base_currency": "AUD",
+          "quote_currency": "USD",
+          "tick_size": 1e-05,
+          "lot_size": 1000,
+          "ref_price": 0.6621,
+          "adv": 4000000000,
+          "venues": [
+            "LP1",
+            "LP2",
+            "PRI"
+          ],
+          "pip": 0.0001
+        },
+        {
+          "symbol": "USD/CAD",
+          "instrument_id": 105,
+          "asset_class": "FX",
+          "base_currency": "USD",
+          "quote_currency": "CAD",
+          "tick_size": 1e-05,
+          "lot_size": 1000,
+          "ref_price": 1.3548,
+          "adv": 4000000000,
+          "venues": [
+            "LP1",
+            "LP2",
+            "PRI"
+          ],
+          "pip": 0.0001
+        },
+        {
+          "symbol": "USD/CHF",
+          "instrument_id": 106,
+          "asset_class": "FX",
+          "base_currency": "USD",
+          "quote_currency": "CHF",
+          "tick_size": 1e-05,
+          "lot_size": 1000,
+          "ref_price": 0.8819,
+          "adv": 4000000000,
+          "venues": [
+            "LP1",
+            "LP2",
+            "PRI"
+          ],
+          "pip": 0.0001
+        },
+        {
+          "symbol": "NZD/USD",
+          "instrument_id": 107,
+          "asset_class": "FX",
+          "base_currency": "NZD",
+          "quote_currency": "USD",
+          "tick_size": 1e-05,
+          "lot_size": 1000,
+          "ref_price": 0.6114,
+          "adv": 4000000000,
+          "venues": [
+            "LP1",
+            "LP2",
+            "PRI"
+          ],
+          "pip": 0.0001
+        },
+        {
+          "symbol": "EUR/GBP",
+          "instrument_id": 108,
+          "asset_class": "FX",
+          "base_currency": "EUR",
+          "quote_currency": "GBP",
+          "tick_size": 1e-05,
+          "lot_size": 1000,
+          "ref_price": 0.8532,
+          "adv": 4000000000,
+          "venues": [
+            "LP1",
+            "LP2",
+            "PRI"
+          ],
+          "pip": 0.0001
+        }
+      ]
+    }
+  marketdata__generator.json: "{\n  \"x-version\": 2,\n  \"description\": \"Synthetic market-data generator\
+    \ config (iap.marketdata.generator). All randomness is SplitMix64 seeded from `seed`; identical seed\
+    \ => bit-identical output files. Equities: ONE shared regime-switching efficient price per instrument\
+    \ (sigma per sqrt-second, 1s grid) with per-venue bounded AR(1) microstructure noise (`venue_noise`)\
+    \ and self-exciting MBO flow, so the consolidated multi-venue book stays uncrossed; `flow.calibration`\
+    \ \\\"session\\\" (x-version 2, v1.4.0) calibrates the base rate for the self-excitation so `slots_per_stream`\
+    \ expected flow slots span the whole session and flow reaches the close \u2014 \\\"legacy_budget\\\
+    \" reproduces the v1.3.0 dataset (data_version 203c8f54...), whose equity flow stopped about 40% into\
+    \ each session. FX streams are QUOTE+TRADE across LP1/LP2/PRI. `anomalies` are injected for QC testing\
+    \ and disabled for golden vectors.\",\n  \"seed\": 20260829,\n  \"sessions\": 2,\n  \"equities\":\
+    \ {\n    \"slots_per_stream\": 3850,\n    \"vol_regimes\": {\n      \"sigma_ticks_per_s\": [\n   \
+    \     0.15,\n        0.4\n      ],\n      \"switch_prob_per_s\": 0.0007\n    },\n    \"venue_noise\"\
+    : {\n      \"rho\": 0.9,\n      \"sigma_ticks\": 0.12,\n      \"max_ticks\": 0.45\n    },\n    \"\
+    flow\": {\n      \"excitation_kick\": 1.4,\n      \"excitation_decay\": 0.82,\n      \"max_excitation\"\
+    : 8.0,\n      \"calibration\": \"session\"\n    },\n    \"book\": {\n      \"max_resting_orders\"\
+    : 160,\n      \"qty_lots_max\": 10\n    },\n    \"mix\": {\n      \"add\": 0.46,\n      \"cancel\"\
+    : 0.26,\n      \"modify\": 0.12,\n      \"execute\": 0.16\n    },\n    \"halt\": {\n      \"instrument\"\
+    : \"SYN.EQ.007\",\n      \"session_index\": 0,\n      \"duration_s\": 300\n    },\n    \"auction_prints\"\
+    : 3\n  },\n  \"fx\": {\n    \"slots_per_pair\": 3300,\n    \"vol_regimes\": {\n      \"sigma_ticks\"\
+    : [\n        0.8,\n        3.0\n      ],\n      \"switch_prob\": 0.003\n    },\n    \"spread_ticks\"\
+    : {\n      \"PRI\": 2,\n      \"LP1\": 3,\n      \"LP2\": 5\n    },\n    \"trade_prob\": 0.12,\n \
+    \   \"qty_units_max\": 20\n  },\n  \"anomalies\": {\n    \"gap_prob\": 0.0006,\n    \"gap_max_events\"\
+    : 3,\n    \"dup_prob\": 0.0015,\n    \"ooo_prob\": 0.001,\n    \"invalid_prob\": 0.0005,\n    \"ts_violation_prob\"\
+    : 0.0005\n  }\n}\n"
+  monitoring__policy.json: |
+    {
+      "x-version": 1,
+      "policy_id": "rel16-monitoring-v1",
+      "description": "REL-16 feedback and monitoring policy for any signal at paper or live stage (docs/MONITORING_POLICY.md). The state machine in iap.monitoring reads only this file; its sha256 over canonical JSON is stamped on every evaluation and report.",
+      "freshness_s": {
+        "sessions": 129600,
+        "positions": 900,
+        "orders": 300,
+        "heartbeat": 120
+      },
+      "window_sessions": 20,
+      "min_sessions": 10,
+      "data_quality": {
+        "invalid_below_completeness": 0.5,
+        "watch_below_completeness": 0.98
+      },
+      "cusum": {
+        "k": 0.5,
+        "h_watch": 4.0,
+        "h_review": 7.0
+      },
+      "band": {
+        "watch_z": 2.5,
+        "review_z": 3.5,
+        "upside_watch_z": 4.0
+      },
+      "turnover": {
+        "watch_ratio": [0.5, 1.5],
+        "review_ratio": [0.25, 2.5]
+      },
+      "drawdown": {
+        "watch_frac": 0.5,
+        "review_frac": 0.75
+      },
+      "exposure": {
+        "watch_utilisation": 0.9
+      },
+      "fill": {
+        "watch_shortfall": 0.1,
+        "review_shortfall": 0.25
+      },
+      "reconciliation": {
+        "halt_after_evaluations": 2
+      },
+      "persistence": {
+        "WATCH": 2,
+        "REVIEW": 2,
+        "HALT": 1
+      },
+      "clear_after": 3,
+      "unknown_escalate_after": 3,
+      "declared": {
+        "horizon_sessions": 60,
+        "false_alarm_rate_review": 0.05,
+        "planted_decay_sd": 1.0,
+        "max_detection_delay_sessions": 25,
+        "detection_quantile": 0.95
+      }
+    }
+  mvp__generator.json: |
+    {
+      "x-version": 2,
+      "description": "MVP market-data generator config (iap.mvp.feed over iap.marketdata.generator, unmodified): seed 12345 (overridden by mvp.json seed / --seed so that one seed drives the whole run), ONE session, equities only (the MVP reference data lists no FX instrument, so the generator's FX branch emits nothing). The MVP instrument SYN.EQ.AAPL trades on XV1/XV2/XV3; each venue stream gets slots_per_stream EXPECTED flow slots spread over the whole mvp.json session window (flow.calibration \"session\", x-version 2: the base rate is calibrated for the self-excitation and flow runs to the close; up to v1.3.0 the slot budget was spent about a third of the way into the session). The QC anomaly injection stays at the bundled rates so the loop exercises sequence-gap gating (SNAPSHOT recovery -> risk on_sequence_gap / on_feed_recovered), duplicates and out-of-order arrivals; the intraday halt targets the MVP instrument itself so the venue trading-state gate (simulator rule 8, SOR eligibility, NO_ROUTE) is exercised too.",
+      "seed": 12345,
+      "sessions": 1,
+      "equities": {
+        "slots_per_stream": 4500,
+        "halt": {
+          "instrument": "SYN.EQ.AAPL",
+          "session_index": 0,
+          "duration_s": 45
+        },
+        "flow": {
+          "calibration": "session"
+        }
+      }
+    }
+  mvp__generator_tiny.json: |
+    {
+      "x-version": 2,
+      "description": "Generator config of the tiny test session (configs/mvp/mvp_tiny.json): the MVP generator config with fewer flow slots per venue stream and a weaker self-excitation kick; with flow.calibration \"session\" (x-version 2) the 8-minute test session holds a few thousand events spread over the whole window.",
+      "seed": 12345,
+      "sessions": 1,
+      "equities": {
+        "slots_per_stream": 1600,
+        "halt": {
+          "instrument": "SYN.EQ.AAPL",
+          "session_index": 0,
+          "duration_s": 45
+        },
+        "flow": {
+          "excitation_kick": 0.5,
+          "calibration": "session"
+        }
+      }
+    }
+  mvp__instruments.json: |
+    {
+      "x-version": 1,
+      "description": "MVP instrument universe (iap.mvp): one synthetic large-cap equity, SYN.EQ.AAPL, listed on XV1/XV2/XV3. instrument_id 12 is the next free equity id (the bundled universe uses 1..11 for equities/ETF and 101..108 for FX) so the MVP never shadows a bundled instrument. Same schema as configs/instruments/instruments.json: tick_size real price per tick, lot_size shares per board lot, adv in shares/day, ref_price the generator's starting efficient price. The trading session (open/close, timezone) is NOT here: it is the mvp.json session block, which iap.mvp.feed composes into the reference-data document so the session length has exactly one source of truth.",
+      "calendar": {
+        "trading_days": ["2026-08-24"],
+        "timezone": "UTC",
+        "description": "Single synthetic trading day of the MVP session."
+      },
+      "instruments": [
+        {
+          "symbol": "SYN.EQ.AAPL",
+          "instrument_id": 12,
+          "asset_class": "EQUITY",
+          "currency": "USD",
+          "tick_size": 0.01,
+          "lot_size": 100,
+          "ref_price": 190.0,
+          "adv": 60000000,
+          "venues": ["XV1", "XV2", "XV3"]
+        }
+      ]
+    }
+  mvp__mvp.json: |
+    {
+      "x-version": 1,
+      "description": "The executable MVP (python -m iap.mvp): one complete, deterministic, fully traced institutional trading loop on a single synthetic equity - seeded market data -> per-venue books + consolidated book -> feature engine -> three fitted linear_z_v1 alphas ensembled -> single-stock mean-variance portfolio target -> hard risk per child -> TWAP / POV / IS child scheduling -> SOR over three venues -> execution simulator -> TCA -> attribution -> DecisionTrace (JSONL + SQLite) -> report. Every value here is validated fail-fast by iap.mvp.config (file and key named in the error). Money is in the reporting currency of configs/risk/risk.json (USD); prices are integer ticks; every duration is event-time nanoseconds; no wall clock anywhere on the path.",
+      "seed": 12345,
+      "instrument": "SYN.EQ.AAPL",
+      "strategy_id": "MVP",
+      "venues": [
+        "XV1",
+        "XV2",
+        "XV3"
+      ],
+      "alphas": [
+        "EQ01",
+        "EQ03",
+        "EQ06"
+      ],
+      "horizon_ns": 1000000000,
+      "decision_cadence_ns": 1000000000,
+      "session": {
+        "trading_day": "2026-08-24",
+        "timezone": "UTC",
+        "open": "13:30:00",
+        "close": "13:45:00"
+      },
+      "portfolio": {
+        "risk_aversion": 6.0,
+        "tc_bps": 0.001,
+        "max_position_qty": 500,
+        "max_notional": 1000000.0,
+        "turnover_cap": 0.5,
+        "vol_target_per_bar": 0.0005,
+        "ewma_lambda": 0.94,
+        "min_bars": 2,
+        "conf_min": 0.1,
+        "solver": {
+          "iters": 100,
+          "proj_passes": 4,
+          "step_decay": 0.01,
+          "feas_tol": 1e-07
+        }
+      },
+      "execution": {
+        "parent_window_ns": 1000000000,
+        "urgency_bands": [
+          {
+            "max_urgency": 0.2,
+            "algo": "TWAP"
+          },
+          {
+            "max_urgency": 0.35,
+            "algo": "POV"
+          },
+          {
+            "max_urgency": 1.0,
+            "algo": "IS"
+          }
+        ],
+        "twap_slices": 2,
+        "is_slices": 2,
+        "is_risk_aversion": 1.0,
+        "pov_participation": 0.05,
+        "latency": {
+          "decision_ns": 50000,
+          "risk_ns": 50000,
+          "wire_ns": 100000
+        }
+      },
+      "sor": {
+        "prefer_rebate": true,
+        "max_venue_latency_ns": 1000000
+      },
+      "reference": {
+        "instruments": "configs/mvp/instruments.json",
+        "venues": "configs/mvp/venues.json",
+        "generator": "configs/mvp/generator.json",
+        "risk": "configs/risk/risk.json",
+        "execution": "configs/execution/execution.json",
+        "alpha_params": "configs/strategies/alpha_params.json",
+        "alpha_registry": "research/alpha_registry.json"
+      },
+      "notes": [
+        "alphas: EQ01 (microprice), EQ03 (multi-level OFI) and EQ06 (short-horizon momentum) are three of the six golden production alphas of API_ALPHA.md; all three carry fitted, non-dead linear_z_v1 parameters in configs/strategies/alpha_params.json (feature_version-checked on load), so no substitution was needed.",
+        "horizon: the alphas read their pinned features but the MVP acts on a 1 s holding horizon; EQ03 (pinned 5 s) and EQ06 (pinned 10 s) enter the ensemble as z-scores (iap.backtest.engine.ensemble_scores: equal-weight z average rescaled by the mean |beta|), so the mixture is scale-free; the research runner measured EQ03@1s IC +0.018 and EQ06@1s IC +0.016 (research/experiments).",
+        "portfolio.tc_bps (0.001 bp): the optimizer's linear transaction-cost penalty is deliberately orders of magnitude BELOW the modelled round-trip cost (half-spread + fee + impact, about 1 bp on a USD 190 stock) - the fitted expected returns are 0.001-0.05 bp per decision, so with the honest cost the mean-variance solve would never trade and the execution / TCA / trace path would stay unexercised. It acts as a dead-band on negligible expected returns. The report measures the real cost through TCA and states the net result; it never assumes the optimizer's number.",
+        "portfolio.conf_min (0.1): below it the optimizer sees a zero expected return and flattens (the Java paper vertical's rule); urgency = ensemble confidence selects the algo: TWAP (passive limit at the same-side best) up to 0.2, POV up to 0.35, IS above.",
+        "portfolio.min_bars: the EWMA variance needs completed 1-minute bars; until min_bars bar returns exist a decision produces no target (counted as decisions_without_covariance) instead of a fabricated prior - the first three minutes of the session are warm-up.",
+        "execution controls (max_child_qty, max_participation, min_slice_interval_ns, latency_budget_ns) are read from configs/execution/execution.json defaults; the sor block must equal its sor block (checked) and every document is hashed into config_version.",
+        "session: 15 minutes of event time (about 16k events on three venues) keeps the golden run under the 20 s budget; the generator's self-exciting flow consumes its slots in roughly the first 60% of the window (its pinned rate rule), the close auction prints at 13:45; the halt lands at 30% of the session (13:34:30 for 45 s)."
+      ]
+    }
+  mvp__mvp_tiny.json: |
+    {
+      "x-version": 1,
+      "description": "Tiny MVP configuration for the unit / replay / integration tests (python -m iap.mvp --config configs/mvp/mvp_tiny.json): identical to mvp.json except an 8-minute session and configs/mvp/generator_tiny.json (fewer flow slots), so a full run takes about two seconds. Not a golden; the golden session is mvp.json.",
+      "seed": 12345,
+      "instrument": "SYN.EQ.AAPL",
+      "strategy_id": "MVP",
+      "venues": [
+        "XV1",
+        "XV2",
+        "XV3"
+      ],
+      "alphas": [
+        "EQ01",
+        "EQ03",
+        "EQ06"
+      ],
+      "horizon_ns": 1000000000,
+      "decision_cadence_ns": 1000000000,
+      "session": {
+        "trading_day": "2026-08-24",
+        "timezone": "UTC",
+        "open": "13:30:00",
+        "close": "13:38:00"
+      },
+      "portfolio": {
+        "risk_aversion": 6.0,
+        "tc_bps": 0.001,
+        "max_position_qty": 500,
+        "max_notional": 1000000.0,
+        "turnover_cap": 0.5,
+        "vol_target_per_bar": 0.0005,
+        "ewma_lambda": 0.94,
+        "min_bars": 2,
+        "conf_min": 0.1,
+        "solver": {
+          "iters": 100,
+          "proj_passes": 4,
+          "step_decay": 0.01,
+          "feas_tol": 1e-07
+        }
+      },
+      "execution": {
+        "parent_window_ns": 1000000000,
+        "urgency_bands": [
+          {
+            "max_urgency": 0.2,
+            "algo": "TWAP"
+          },
+          {
+            "max_urgency": 0.35,
+            "algo": "POV"
+          },
+          {
+            "max_urgency": 1.0,
+            "algo": "IS"
+          }
+        ],
+        "twap_slices": 2,
+        "is_slices": 2,
+        "is_risk_aversion": 1.0,
+        "pov_participation": 0.05,
+        "latency": {
+          "decision_ns": 50000,
+          "risk_ns": 50000,
+          "wire_ns": 100000
+        }
+      },
+      "sor": {
+        "prefer_rebate": true,
+        "max_venue_latency_ns": 1000000
+      },
+      "reference": {
+        "instruments": "configs/mvp/instruments.json",
+        "venues": "configs/mvp/venues.json",
+        "generator": "configs/mvp/generator_tiny.json",
+        "risk": "configs/risk/risk.json",
+        "execution": "configs/execution/execution.json",
+        "alpha_params": "configs/strategies/alpha_params.json",
+        "alpha_registry": "research/alpha_registry.json"
+      },
+      "notes": [
+        "tiny test configuration: see configs/mvp/mvp.json for the documented choices; only session.close and reference.generator differ."
+      ]
+    }
+  mvp__venues.json: |
+    {
+      "x-version": 1,
+      "description": "MVP venue universe (iap.mvp): the two bundled equity venues XV1 and XV2 copied verbatim from configs/venues/venues.json plus a third synthetic equity venue XV3. venue_id 3 is free in the platform id space (venues.json uses 1, 2, 10, 11, 12; the contracts golden example already renders venue 3 as XV3). XV3 profile (documented, plausible): slightly cheaper taker fee than XV1/XV2 (0.0025/share), the lowest maker rebate (0.001/share) and the slowest latency (300 us mean, 100 us jitter) - within sor.max_venue_latency_ns (1 ms) and the 2 ms latency budget, so it is eligible but only wins aggressive routes on price or on a fee tie. Same latency model as venues.json: receive_ts = exchange_ts + mean_ns + jitter (uniform in [0, jitter_ns], SplitMix64).",
+      "venues": [
+        {
+          "venue": "XV1",
+          "venue_id": 1,
+          "asset_class": "EQUITY",
+          "taker_fee_per_share": 0.003,
+          "maker_rebate_per_share": 0.002,
+          "latency": {"mean_ns": 150000, "jitter_ns": 50000},
+          "supports": ["MBO", "AUCTION", "HALT", "SNAPSHOT"]
+        },
+        {
+          "venue": "XV2",
+          "venue_id": 2,
+          "asset_class": "EQUITY",
+          "taker_fee_per_share": 0.0028,
+          "maker_rebate_per_share": 0.0015,
+          "latency": {"mean_ns": 220000, "jitter_ns": 80000},
+          "supports": ["MBO", "AUCTION", "HALT", "SNAPSHOT"]
+        },
+        {
+          "venue": "XV3",
+          "venue_id": 3,
+          "asset_class": "EQUITY",
+          "taker_fee_per_share": 0.0025,
+          "maker_rebate_per_share": 0.001,
+          "latency": {"mean_ns": 300000, "jitter_ns": 100000},
+          "supports": ["MBO", "AUCTION", "HALT", "SNAPSHOT"]
+        }
+      ]
+    }
+  paper__paper_trade.json: |
+    {
+      "x-version": 1,
+      "description": "Forward paper trade (v1.16 item 9, infrastructure): the rule, realism and monitor thresholds read by python -m iap.paper.daily. Paths are repository-relative; reference feature stores are relative to --data-root. docs/runbooks/RUNBOOK_paper_trade.md.",
+      "prereg": "configs/prereg/v3.json",
+      "mvp_config": "configs/mvp/mvp.json",
+      "execution_config": "configs/execution/execution.json",
+      "symbols": [
+        "AAPL",
+        "MSFT",
+        "QQQ"
+      ],
+      "eod_flatten_lead_ns": 300000000000,
+      "forbidden_datasets": [
+        "r7_holdout",
+        "r7_2025*",
+        "r7_20260612",
+        "holdout2026"
+      ],
+      "tca": {
+        "is_gap_alert_bps": 2.0
+      },
+      "drift": {
+        "reference_features": [
+          "r7_20210713/features",
+          "r7_20210813/features"
+        ],
+        "thresholds": {
+          "psi_warn": 0.1,
+          "psi_alert": 0.25,
+          "ks_alert": 0.1,
+          "mean_shift_alert": 0.5,
+          "std_ratio_alert": 2.0,
+          "min_rows": 100
+        }
+      },
+      "ic": {
+        "horizon": "1s",
+        "methods": "v4",
+        "alphas": {
+          "EQ10": {
+            "holdout_ic": 0.0838
+          },
+          "EQ05": {
+            "holdout_ic": 0.0409
+          }
+        },
+        "min_ratio": 0.25,
+        "rolling_window": 20,
+        "min_rolling_days": 5
+      },
+      "drill": {
+        "symbol": null,
+        "max_events_after_kill": 5000
+      }
+    }
+  paper__shadow_book.json: |
+    {
+      "x-version": 1,
+      "description": "Track C forward shadow book (v2.0 stage 10; U13 protocol section 8). TEMPLATE: frozen_configuration_sha256, capital, T_min, m_min, grid_points and the calendar are fixed by the registration before T0 and replaced then; the values here are placeholders that make the job refuse every real input. docs/runbooks/RUNBOOK_shadow_book.md.",
+      "frozen_configuration_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "capital": 1000000.0,
+      "calendar": "shadow_book_calendar.json",
+      "T_min": 250,
+      "m_min": 20,
+      "grid_points": 39,
+      "min_time_coverage": 0.6,
+      "min_grid_coverage": 0.5,
+      "participation_cap": 0.05,
+      "min_ticket": 1,
+      "forbidden_datasets": [
+        "r7_holdout",
+        "r7_2025*",
+        "r7_20260612",
+        "holdout2026",
+        "*sealed*"
+      ]
+    }
+  paper__shadow_book_calendar.json: |
+    {
+      "description": "Registered forward-window session calendar (placeholder; replaced at registration).",
+      "sessions": []
+    }
+  prereg__v2.json: |
+    {
+      "x-version": 1,
+      "description": "v2 pre-registration config: realism opt-ins that are OFF in code defaults (v1 numbers unchanged) and ON for v2 preregistered runs. v1.15 X-P1-1 adds the dated SEC Section 31 + FINRA TAF schedule (configs/reference/regulatory_fee_schedule.json); R-P0-2 adds execution_realism: the v1.14 execution-realism opt-ins, read with iap.execution.realism.load_prereg (RealismOptIns.maker_config / quoting_config / simulator_kwargs / calibration_kwargs / exec_config_kwargs). Read with iap.execution.regulatory.prereg_wants_regulatory_fees and passed as load_exec_config(..., regulatory_fees=True).",
+      "methods": "v2",
+      "regulatory_fees": true,
+      "execution_realism": {
+        "description": "v1.14 options, OFF in code defaults, ON for v2. feed_latency_ns is an assumed market-data feed leg (real ITCH has exchange timestamps only), not a measurement. modify_queue_credit has no switch (always on since v1.14) and is recorded for completeness.",
+        "modify_queue_credit": true,
+        "feed_latency_ns": 100000,
+        "exit_route": "sim",
+        "flatten_route": "sim",
+        "hidden_print_fills": true,
+        "markout_unit": "touch_order",
+        "amend_size_down": true
+      }
+    }
+  prereg__v3.json: |
+    {
+      "x-version": 1,
+      "description": "v3 pre-registration config (v1.16 P0-3; values approved by the owner 2026-10-14): v2 plus the net-of-cost realism keys \u2014 assumed venue latency with a parametric tail, latency stress grid, assumed fee tier with lower-tier sensitivity, ITCH exec-print fills, and parent-order impact from the residual-move calibration fit. Read with iap.execution.realism.load_prereg.",
+      "methods": "v3",
+      "regulatory_fees": true,
+      "execution_realism": {
+        "description": "v1.14 options, OFF in code defaults, ON for v2. feed_latency_ns is an assumed market-data feed leg (real ITCH has exchange timestamps only), not a measurement. modify_queue_credit has no switch (always on since v1.14) and is recorded for completeness. v1.16: venue_latency is ASSUMED (real ITCH carries no order-entry latency); latency_stress {0,1,5}x is reported, the 1x case is primary; fee_tier from configs/reference/fee_tiers.json (assumed), sensitivity at the lower 'base' tier is reported only; impact_model parent + impact_shape sqrt needs estimate_calibration(impact_fit=True).",
+        "modify_queue_credit": true,
+        "feed_latency_ns": 100000,
+        "exit_route": "sim",
+        "flatten_route": "sim",
+        "hidden_print_fills": true,
+        "markout_unit": "touch_order",
+        "amend_size_down": true,
+        "venue_latency": {
+          "mean_ns": 250000,
+          "jitter_ns": 100000,
+          "tail_prob": 0.01,
+          "tail_mult": 10.0
+        },
+        "latency_stress": [
+          0,
+          1,
+          5
+        ],
+        "fee_tier": "mid",
+        "fee_tier_sensitivity": [
+          "base"
+        ],
+        "exec_prints": true,
+        "impact_model": "parent",
+        "impact_shape": "sqrt"
+      }
+    }
+  reference__auction_entry_cutoffs.json: |
+    {
+      "x-version": 1,
+      "description": "Nasdaq cross order-entry cutoffs (v1.13, X-P1-5), as seconds BEFORE the cross. A market-on-close / on-open order (the AUC01 exit=\"cross\" leg) is only accepted while time_to_cross_s > cutoff_s. Rows are dated: the row with the latest valid_from <= the session date applies. iap.auction.strategy.DEFAULT_ENTRY_CUTOFFS mirrors this file (a test pins the two equal).",
+      "venue": "XNAS",
+      "cutoffs": [
+        {
+          "cross_type": "C",
+          "valid_from": "1900-01-01",
+          "cutoff_et": "15:50:00",
+          "cutoff_s": 600,
+          "source": "Pre-October-2018 rule: MOC/LOC cutoff and NOII start 3:50 p.m. ET, as described in SEC Release 34-85292 (https://www.sec.gov/files/rules/sro/nasdaq/2019/34-85292.pdf)"
+        },
+        {
+          "cross_type": "C",
+          "valid_from": "2018-10-01",
+          "cutoff_et": "15:55:00",
+          "cutoff_s": 300,
+          "source": "SEC Release 34-85292 (https://www.sec.gov/files/rules/sro/nasdaq/2019/34-85292.pdf): in October 2018 Nasdaq moved the Closing Cross cutoff (MOC entry) and NOII start to 3:55 p.m. ET; Nasdaq Closing Cross FAQ (https://www.nasdaqtrader.com/content/productsservices/Trading/ClosingCrossfaq.pdf): MOC accepted until 3:55 p.m. ET"
+        },
+        {
+          "cross_type": "O",
+          "valid_from": "1900-01-01",
+          "cutoff_et": "09:28:00",
+          "cutoff_s": 120,
+          "source": "Nasdaq Opening/Closing Cross quick guide (https://www.nasdaqtrader.com/content/technicalsupport/specifications/TradingProducts/openclosequickguide.pdf): MOO/LOO orders accepted until 9:28 a.m. ET"
+        }
+      ]
+    }
+  reference__event_calendar.json: |
+    {
+      "schema": "iap.event_calendar.v1",
+      "description": "Session-day event tags for iap.validation.sessions (v1.13, R-P2-9). fomc = scheduled FOMC statement (second, decision) day. holiday_thin = NYSE 1:00 pm early closes plus the platform's convention of the trading days between Christmas and New Year. A year missing here is not covered: iap.validation.sessions.event_calendar_for_year refuses it (fail closed).",
+      "years": {
+        "2019": {
+          "fomc": ["2019-01-30", "2019-03-20", "2019-05-01", "2019-06-19", "2019-07-31", "2019-09-18", "2019-10-30", "2019-12-11"],
+          "holiday_thin": ["2019-07-03", "2019-11-29", "2019-12-24", "2019-12-26", "2019-12-27", "2019-12-30", "2019-12-31"],
+          "source": {
+            "fomc": "https://www.federalreserve.gov/monetarypolicy/fomchistorical2019.htm (scheduled meetings; the 2019-10-04 conference call is unscheduled and not tagged)",
+            "holiday_thin": "early closes 2019-07-03, 2019-11-29, 2019-12-24 per the NYSE holiday calendar of that year (no longer on nyse.com/markets/hours-calendars, which lists 2026-2028; not re-verified); 2019-12-26..31 by convention"
+          },
+          "as_of": "2026-10-11"
+        },
+        "2020": {
+          "fomc": ["2020-01-29", "2020-04-29", "2020-06-10", "2020-07-29", "2020-09-16", "2020-11-05", "2020-12-16"],
+          "holiday_thin": ["2020-11-27", "2020-12-24", "2020-12-28", "2020-12-29", "2020-12-30", "2020-12-31"],
+          "source": {
+            "fomc": "https://www.federalreserve.gov/monetarypolicy/fomchistorical2020.htm (scheduled meetings; 2020-03-17/18 cancelled; unscheduled meetings and notation votes not tagged)",
+            "holiday_thin": "early closes 2020-11-27, 2020-12-24 per the NYSE holiday calendar of that year (not on the current nyse.com page; not re-verified); 2020-12-28..31 by convention"
+          },
+          "as_of": "2026-10-11"
+        },
+        "2021": {
+          "fomc": ["2021-01-27", "2021-03-17", "2021-04-28", "2021-06-16", "2021-07-28", "2021-09-22", "2021-11-03", "2021-12-15"],
+          "holiday_thin": ["2021-07-02", "2021-11-26", "2021-12-23", "2021-12-27", "2021-12-28", "2021-12-29", "2021-12-30", "2021-12-31"],
+          "source": {
+            "fomc": "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm",
+            "holiday_thin": "early close 2021-11-26 per the NYSE holiday calendar of that year (2021-12-24 was a full holiday; not on the current nyse.com page; not re-verified); 2021-12-27..31 by convention; 2021-07-02 and 2021-12-23 by convention (trading day before a full market holiday: 2021-07-05 observed Independence Day, 2021-12-24 Christmas), not exchange early closes"
+          },
+          "as_of": "2026-10-11"
+        },
+        "2025": {
+          "fomc": ["2025-01-29", "2025-03-19", "2025-05-07", "2025-06-18", "2025-07-30", "2025-09-17", "2025-10-29", "2025-12-10"],
+          "holiday_thin": ["2025-07-03", "2025-11-28", "2025-12-24", "2025-12-26", "2025-12-29", "2025-12-30", "2025-12-31"],
+          "source": {
+            "fomc": "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm",
+            "holiday_thin": "early closes 2025-07-03, 2025-11-28, 2025-12-24 per the NYSE 2025 holiday calendar (no longer on nyse.com/markets/hours-calendars; not re-verified); 2025-12-26..31 by convention"
+          },
+          "as_of": "2026-10-11"
+        },
+        "2026": {
+          "fomc": ["2026-01-28", "2026-03-18", "2026-04-29", "2026-06-17", "2026-07-29", "2026-09-16", "2026-10-28", "2026-12-09"],
+          "holiday_thin": ["2026-07-02", "2026-11-27", "2026-12-24", "2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31"],
+          "source": {
+            "fomc": "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm (verified 2026-10-11)",
+            "holiday_thin": "early closes 2026-11-27, 2026-12-24 verified on https://www.nyse.com/markets/hours-calendars 2026-10-11; 2026-07-02 (eve of the 2026-07-03 observed holiday) is NOT an NYSE early close and is kept as a platform convention; 2026-12-28..31 by convention"
+          },
+          "as_of": "2026-10-11"
+        }
+      }
+    }
+  reference__fee_tiers.json: |
+    {
+      "x-version": 2,
+      "as_of": "2026-10-25",
+      "label": "indicative",
+      "description": "v1.16 P0-3: ASSUMED equity per-share fee tiers for prereg fee_tier / fee_tier_sensitivity (iap.execution.realism.load_fee_tiers). Not a quoted exchange price list: taker fee at the Reg NMS access-fee cap, maker rebate falling with the volume tier. 'top' equals the synthetic venue default (configs/venues/venues.json XV1). v2.0 stage 2 D4 (D-07): dated; iap.execution.realism.load_fee_tiers refuses a table without as_of. The same rows are schedules xnas_* of research/execution/fees/fee_schedules.json.",
+      "tiers": {
+        "top": {
+          "taker_fee_per_share": 0.003,
+          "maker_rebate_per_share": 0.002
+        },
+        "mid": {
+          "taker_fee_per_share": 0.003,
+          "maker_rebate_per_share": 0.0015
+        },
+        "base": {
+          "taker_fee_per_share": 0.003,
+          "maker_rebate_per_share": 0.001
+        }
+      }
+    }
+  reference__llm_prices.json: |
+    {
+      "x-version": 1,
+      "description": "v1.17 E1: USD per million tokens for every model iap.llm may request (iap.llm.prices). Anthropic first-party API list prices; cache writes are billed at input x cache_write_multiplier. An unknown model has no price and is refused, never guessed. Re-check the source and bump `checked` in its own PR when prices move.",
+      "source": "https://www.anthropic.com/pricing (Anthropic first-party API list prices)",
+      "checked": "2026-10-06",
+      "unit": "USD per million tokens",
+      "cache_write_multiplier": 1.25,
+      "models": {
+        "claude-haiku-5-5": {"input": 0.10, "output": 0.50, "cache_read": 0.01, "cache_write": 0.125},
+        "claude-opus-5-5": {"input": 4.00, "output": 20.00, "cache_read": 0.20, "cache_write": 5.00},
+        "claude-sonnet-5-5": {"input": 2.00, "output": 10.00, "cache_read": 0.20, "cache_write": 2.50}
+      }
+    }
+  reference__reference_etf_map_v1.json: |
+    {
+      "x-version": 1,
+      "map_version": "reference_etf_map_v1",
+      "feature_identity": "xasset_v2",
+      "as_of": "2019-01-30",
+      "description": "Symbol -> cross-asset reference ETF and sector for the 71 EQUITY rows of the 100-name breadth universe (research/breadth/universe.json, 2019-01-30). Read by iap.features.reference_map under --xasset-reference symbol_map (feature identity xasset_v2); the v1 'first ETF row' rule (features/context.py) is unchanged and remains the default. ETF rows always reference themselves (as in v1); FX rows are untouched.",
+      "rule": "reference_etf = QQQ when the name was a Nasdaq-100 constituent on the as_of date, SPY otherwise.",
+      "source": "Nasdaq-100 membership as of the 2019-01-30 session as recalled from public index-provider reconstitution announcements (December 2017 and December 2018 annual reconstitutions and intra-year replacements), written by the REL-07 session on 2026-10-18 from public reference knowledge, NOT from a licensed constituent file. Sectors are copied from configs/reference/sectors.json (same as_of, same caveats).",
+      "limitations": [
+        "Membership is point-in-time as of 2019-01-30, NOT current membership; it is not valid for any other date.",
+        "Not taken from the index provider's constituent file; names with confidence 'low' are uncertain and treated as non-members (SPY). The owner should replace this file with a vendor or index-provider constituent file before any registered study (REL-08).",
+        "Foreign ADRs (VALE, ABEV, ITUB, BBD, PBR, GGB, NOK, BABA, JD, NIO, PDD) trade on a US clock but their home-market factor is not captured by SPY or QQQ.",
+        "The two VIX ETNs (TVIX, VXXB) are classed EQUITY by the ingest and get SPY, which is a poor reference for a volatility product.",
+        "One reference per name: no sector ETF is used as the reference even where one is in the universe (XLF, XLE, XLK, ...); a sector-relative variant would be a new map version.",
+        "Every reference ETF named here must be an ETF row of the dataset's instruments.json; a missing reference fails closed at context build."
+      ],
+      "reference_etfs": [
+        "QQQ",
+        "SPY"
+      ],
+      "universe_etfs": [
+        "AMLP",
+        "EEM",
+        "EFA",
+        "EWZ",
+        "FXI",
+        "GDX",
+        "GDXJ",
+        "GLD",
+        "HYG",
+        "IEMG",
+        "IWM",
+        "JNUG",
+        "NUGT",
+        "QQQ",
+        "SMH",
+        "SPY",
+        "SQQQ",
+        "TLT",
+        "TQQQ",
+        "USO",
+        "VWO",
+        "XLE",
+        "XLF",
+        "XLI",
+        "XLK",
+        "XLP",
+        "XLU",
+        "XLV",
+        "XOP"
+      ],
+      "symbols": {
+        "AABA": {
+          "reference_etf": "SPY",
+          "nasdaq100": false,
+          "sector": "Financials",
+          "confidence": "low",
+          "note": "Altaba (ex-Yahoo) became a registered closed-end fund in June 2017; its Nasdaq-100 status on 2019-01-30 is not certain from public recollection. Treated as NOT a member."
+        },
+        "AAL": {
+          "reference_etf": "QQQ",
+          "nasdaq100": true,
+          "sector": "Industrials",
+          "confidence": "medium"
+        },
+        "AAPL": {
+          "reference_etf": "QQQ",
+          "nasdaq100": true,
+          "sector": "Information Technology",
+          "confidence": "medium"
+        },
+        "ABEV": {
+          "reference_etf": "SPY",
+          "nasdaq100": false,
+          "sector": "Consumer Staples",
+          "confidence": "medium"
+        },
+        "AMAT": {
+          "reference_etf": "QQQ",
+          "nasdaq100": true,
+          "sector": "Information Technology",
+          "confidence": "medium"
+        },
+        "AMD": {
+          "reference_etf": "QQQ",
+          "nasdaq100": true,
+          "sector": "Information Technology",
+          "confidence": "low",
+          "note": "Believed added to the Nasdaq-100 at the December 2018 annual reconstitution; not checked against the index provider file."
+        },
+        "ATVI": {
+          "reference_etf": "QQQ",
+          "nasdaq100": true,
+          "sector": "Communication Services",
+          "confidence": "medium"
+        },
+        "AUY": {
+          "reference_etf": "SPY",
+          "nasdaq100": false,
+          "sector": "Materials",
+          "confidence": "medium"
+        },
+        "BABA": {
+          "reference_etf": "SPY",
+          "nasdaq100": false,
+          "sector": "Consumer Discretionary",
+          "confidence": "medium"
+        },
+        "BAC": {
+          "reference_etf": "SPY",
+          "nasdaq100": false,
+          "sector": "Financials",
+          "confidence": "medium"
+        },
+        "BBD": {
+          "reference_etf": "SPY",
+          "nasdaq100": false,
+          "sector": "Financials",
+          "confidence": "medium"
+        },
+        "C": {
+          "reference_etf": "SPY",
+          "nasdaq100": false,
+          "sector": "Financials",
+          "confidence": "medium"
+        },
+        "CHK": {
+          "reference_etf": "SPY",
+          "nasdaq100": false,
+          "sector": "Energy",
+          "confidence": "medium"
+        },
+        "CLF": {
+          "reference_etf": "SPY",
+          "nasdaq100": false,
+          "sector": "Materials",
+          "confidence": "medium"
+        },
+        "CMCSA": {
+          "reference_etf": "QQQ",
+          "nasdaq100": true,
+          "sector": "Communication Services",
+          "confidence": "medium"
+        },
+        "CODX": {
+          "reference_etf": "SPY",
+          "nasdaq100": false,
+          "sector": "Health Care",
+          "confidence": "medium"
+        },
+        "CRON": {
+          "reference_etf": "SPY",
+          "nasdaq100": false,
+          "sector": "Health Care",
+          "confidence": "medium"
+        },
+        "CSCO": {
+          "reference_etf": "QQQ",
+          "nasdaq100": true,
+          "sector": "Information Technology",
+          "confidence": "medium"
+        },
+        "CZR": {
+          "reference_etf": "SPY",
+          "nasdaq100": false,
+          "sector": "Consumer Discretionary",
+          "confidence": "medium"
+        },
+        "DAL": {
+          "reference_etf": "SPY",
+          "nasdaq100": false,
+          "sector": "Industrials",
+          "confidence": "medium"
+        },
+        "DWDP": {
+          "reference_etf": "SPY",
+          "nasdaq100": false,
+          "sector": "Materials",
+          "confidence": "medium"
+        },
+        "EBAY": {
+          "reference_etf": "QQQ",
+          "nasdaq100": true,
+          "sector": "Consumer Discretionary",
+          "confidence": "medium"
+        },
+        "ECA": {
+          "reference_etf": "SPY",
+          "nasdaq100": false,
+          "sector": "Energy",
+          "confidence": "medium"
+        },
+        "F": {
+          "reference_etf": "SPY",
+          "nasdaq100": false,
+          "sector": "Consumer Discretionary",
+          "confidence": "medium"
+        },
+        "FB": {
+          "reference_etf": "QQQ",
+          "nasdaq100": true,
+          "sector": "Communication Services",
+          "confidence": "medium"
+        },
+        "FCX": {
+          "reference_etf": "SPY",
+          "nasdaq100": false,
+          "sector": "Materials",
+          "confidence": "medium"
+        },
+        "FDC": {
+          "reference_etf": "SPY",
+          "nasdaq100": false,
+          "sector": "Information Technology",
+          "confidence": "medium"
+        },
+        "FISV": {
+          "reference_etf": "QQQ",
+          "nasdaq100": true,
+          "sector": "Information Technology",
+          "confidence": "medium"
+        },
+        "FLEX": {
+          "reference_etf": "SPY",
+          "nasdaq100": false,
+          "sector": "Information Technology",
+          "confidence": "low",
+          "note": "Nasdaq-listed; Nasdaq-100 membership on 2019-01-30 not certain from public recollection. Treated as NOT a member."
+        },
+        "GE": {
+          "reference_etf": "SPY",
+          "nasdaq100": false,
+          "sector": "Industrials",
+          "confidence": "medium"
+        },
+        "GGB": {
+          "reference_etf": "SPY",
+          "nasdaq100": false,
+          "sector": "Materials",
+          "confidence": "medium"
+        },
+        "HMNY": {
+          "reference_etf": "SPY",
+          "nasdaq100": false,
+          "sector": "unknown",
+          "confidence": "medium"
+        },
+        "INTC": {
+          "reference_etf": "QQQ",
+          "nasdaq100": true,
+          "sector": "Information Technology",
+          "confidence": "medium"
+        },
+        "ITUB": {
+          "reference_etf": "SPY",
+          "nasdaq100": false,
+          "sector": "Financials",
+          "confidence": "medium"
+        },
+        "JD": {
+          "reference_etf": "QQQ",
+          "nasdaq100": true,
+          "sector": "Consumer Discretionary",
+          "confidence": "medium"
+        },
+        "JPM": {
+          "reference_etf": "SPY",
+          "nasdaq100": false,
+          "sector": "Financials",
+          "confidence": "medium"
+        },
+        "KEY": {
+          "reference_etf": "SPY",
+          "nasdaq100": false,
+          "sector": "Financials",
+          "confidence": "medium"
+        },
+        "MO": {
+          "reference_etf": "SPY",
+          "nasdaq100": false,
+          "sector": "Consumer Staples",
+          "confidence": "medium"
+        },
+        "MRVL": {
+          "reference_etf": "SPY",
+          "nasdaq100": false,
+          "sector": "Information Technology",
+          "confidence": "low",
+          "note": "Nasdaq-100 membership on 2019-01-30 not certain from public recollection. Treated as NOT a member."
+        },
+        "MS": {
+          "reference_etf": "SPY",
+          "nasdaq100": false,
+          "sector": "Financials",
+          "confidence": "medium"
+        },
+        "MSFT": {
+          "reference_etf": "QQQ",
+          "nasdaq100": true,
+          "sector": "Information Technology",
+          "confidence": "medium"
+        },
+        "MU": {
+          "reference_etf": "QQQ",
+          "nasdaq100": true,
+          "sector": "Information Technology",
+          "confidence": "medium"
+        },
+        "MYL": {
+          "reference_etf": "QQQ",
+          "nasdaq100": true,
+          "sector": "Health Care",
+          "confidence": "medium"
+        },
+        "NBEV": {
+          "reference_etf": "SPY",
+          "nasdaq100": false,
+          "sector": "Consumer Staples",
+          "confidence": "medium"
+        },
+        "NIO": {
+          "reference_etf": "SPY",
+          "nasdaq100": false,
+          "sector": "Consumer Discretionary",
+          "confidence": "medium"
+        },
+        "NLY": {
+          "reference_etf": "SPY",
+          "nasdaq100": false,
+          "sector": "Financials",
+          "confidence": "medium"
+        },
+        "NOK": {
+          "reference_etf": "SPY",
+          "nasdaq100": false,
+          "sector": "Information Technology",
+          "confidence": "medium"
+        },
+        "NVDA": {
+          "reference_etf": "QQQ",
+          "nasdaq100": true,
+          "sector": "Information Technology",
+          "confidence": "medium"
+        },
+        "OHGI": {
+          "reference_etf": "SPY",
+          "nasdaq100": false,
+          "sector": "unknown",
+          "confidence": "medium"
+        },
+        "ORCL": {
+          "reference_etf": "SPY",
+          "nasdaq100": false,
+          "sector": "Information Technology",
+          "confidence": "medium"
+        },
+        "P": {
+          "reference_etf": "SPY",
+          "nasdaq100": false,
+          "sector": "Communication Services",
+          "confidence": "medium"
+        },
+        "PBR": {
+          "reference_etf": "SPY",
+          "nasdaq100": false,
+          "sector": "Energy",
+          "confidence": "medium"
+        },
+        "PCG": {
+          "reference_etf": "SPY",
+          "nasdaq100": false,
+          "sector": "Utilities",
+          "confidence": "medium"
+        },
+        "PDD": {
+          "reference_etf": "SPY",
+          "nasdaq100": false,
+          "sector": "Consumer Discretionary",
+          "confidence": "medium"
+        },
+        "PFE": {
+          "reference_etf": "SPY",
+          "nasdaq100": false,
+          "sector": "Health Care",
+          "confidence": "medium"
+        },
+        "PYPL": {
+          "reference_etf": "QQQ",
+          "nasdaq100": true,
+          "sector": "Information Technology",
+          "confidence": "medium"
+        },
+        "QCOM": {
+          "reference_etf": "QQQ",
+          "nasdaq100": true,
+          "sector": "Information Technology",
+          "confidence": "medium"
+        },
+        "RWLK": {
+          "reference_etf": "SPY",
+          "nasdaq100": false,
+          "sector": "Health Care",
+          "confidence": "medium"
+        },
+        "SBUX": {
+          "reference_etf": "QQQ",
+          "nasdaq100": true,
+          "sector": "Consumer Discretionary",
+          "confidence": "medium"
+        },
+        "SGYP": {
+          "reference_etf": "SPY",
+          "nasdaq100": false,
+          "sector": "Health Care",
+          "confidence": "medium"
+        },
+        "SIRI": {
+          "reference_etf": "QQQ",
+          "nasdaq100": true,
+          "sector": "Communication Services",
+          "confidence": "medium"
+        },
+        "SQ": {
+          "reference_etf": "SPY",
+          "nasdaq100": false,
+          "sector": "Information Technology",
+          "confidence": "medium"
+        },
+        "T": {
+          "reference_etf": "SPY",
+          "nasdaq100": false,
+          "sector": "Communication Services",
+          "confidence": "medium"
+        },
+        "TSLA": {
+          "reference_etf": "QQQ",
+          "nasdaq100": true,
+          "sector": "Consumer Discretionary",
+          "confidence": "medium"
+        },
+        "TVIX": {
+          "reference_etf": "SPY",
+          "nasdaq100": false,
+          "sector": "ETF",
+          "confidence": "low",
+          "note": "Exchange-traded note on VIX futures, classed EQUITY by the ingest; SPY is a poor reference for a volatility product."
+        },
+        "VALE": {
+          "reference_etf": "SPY",
+          "nasdaq100": false,
+          "sector": "Materials",
+          "confidence": "medium"
+        },
+        "VXXB": {
+          "reference_etf": "SPY",
+          "nasdaq100": false,
+          "sector": "ETF",
+          "confidence": "low",
+          "note": "Exchange-traded note on VIX futures, classed EQUITY by the ingest; SPY is a poor reference for a volatility product."
+        },
+        "VZ": {
+          "reference_etf": "SPY",
+          "nasdaq100": false,
+          "sector": "Communication Services",
+          "confidence": "medium"
+        },
+        "WFC": {
+          "reference_etf": "SPY",
+          "nasdaq100": false,
+          "sector": "Financials",
+          "confidence": "medium"
+        },
+        "WMT": {
+          "reference_etf": "SPY",
+          "nasdaq100": false,
+          "sector": "Consumer Staples",
+          "confidence": "medium"
+        },
+        "X": {
+          "reference_etf": "SPY",
+          "nasdaq100": false,
+          "sector": "Materials",
+          "confidence": "medium"
+        }
+      }
+    }
+  reference__regulatory_fee_schedule.json: |
+    {
+      "x-version": 1,
+      "description": "v1.15 X-P1-1: dated US equity regulatory fee schedule (SEC Section 31 transaction fee and FINRA Trading Activity Fee), both charged on SELL fills of EQUITY/ETF venues only. A period applies to fills with from_ns <= exchange_ts < until_ns (UTC midnight of the ISO dates; until absent = open-ended). A fill outside every period of a table is an error (fail closed): both tables are continuous from 2019-01-01 (every rate change verified against the cited notice). Applied per fill, unrounded: sec = usd_per_million * notional / 1e6; taf = min(per_share * qty, max_per_trade) (a fill stands in for a trade). Off in code defaults (v1 numbers unchanged); turned on by configs/prereg/v2.json. Verified 2026-10-11.",
+      "sec_section31": [
+        {
+          "from": "2019-01-01",
+          "from_ns": 1546300800000000000,
+          "until": "2019-04-16",
+          "until_ns": 1555372800000000000,
+          "usd_per_million": 13.0,
+          "source": "https://www.sec.gov/news/press-release/2018-67 (Fee Rate Advisory #3 FY2018: $13.00 per million on/after 2018-05-22); https://www.sec.gov/news/press-release/2019-30 ($13.00 through 2019-04-15). Table starts 2019-01-01."
+        },
+        {
+          "from": "2019-04-16",
+          "from_ns": 1555372800000000000,
+          "until": "2020-02-18",
+          "until_ns": 1581984000000000000,
+          "usd_per_million": 20.7,
+          "source": "https://www.sec.gov/news/press-release/2019-30 (FY2019: $20.70 per million on/after 2019-04-16); https://www.sec.gov/news/press-release/2020-7 ($20.70 through 2020-02-17)"
+        },
+        {
+          "from": "2020-02-18",
+          "from_ns": 1581984000000000000,
+          "until": "2021-02-25",
+          "until_ns": 1614211200000000000,
+          "usd_per_million": 22.1,
+          "source": "https://www.sec.gov/news/press-release/2020-7 (FY2020: $22.10 per million on/after 2020-02-18); https://www.sec.gov/news/press-release/2020-49 (unchanged); https://www.sec.gov/news/press-release/2021-8 ($22.10 through 2021-02-24)"
+        },
+        {
+          "from": "2021-02-25",
+          "from_ns": 1614211200000000000,
+          "until": "2022-05-14",
+          "until_ns": 1652486400000000000,
+          "usd_per_million": 5.1,
+          "source": "https://www.sec.gov/news/press-release/2021-8 (FY2021: $5.10 per million on/after 2021-02-25); https://www.sec.gov/news/press-release/2021-36 (unchanged); https://www.sec.gov/news/press-release/2022-60 ($5.10 through 2022-05-13)"
+        },
+        {
+          "from": "2022-05-14",
+          "from_ns": 1652486400000000000,
+          "until": "2023-02-27",
+          "until_ns": 1677456000000000000,
+          "usd_per_million": 22.9,
+          "source": "https://www.sec.gov/news/press-release/2022-60 (FY2022: $22.90 per million on/after 2022-05-14); https://www.sec.gov/newsroom/press-releases/2023-15 ($22.90 through 2023-02-26)"
+        },
+        {
+          "from": "2023-02-27",
+          "from_ns": 1677456000000000000,
+          "until": "2024-05-22",
+          "until_ns": 1716336000000000000,
+          "usd_per_million": 8.0,
+          "source": "https://www.sec.gov/newsroom/press-releases/2023-15 (FY2023: $8.00 per million on/after 2023-02-27); https://www.sec.gov/newsroom/press-releases/2023-41 (unchanged); https://www.sec.gov/rules-regulations/fee-rate-advisories/2024-2 ($8.00 through 2024-05-21)"
+        },
+        {
+          "from": "2024-05-22",
+          "from_ns": 1716336000000000000,
+          "until": "2025-05-14",
+          "until_ns": 1747180800000000000,
+          "usd_per_million": 27.8,
+          "source": "https://www.sec.gov/rules-regulations/fee-rate-advisories/2024-2 ($27.80 per million on/after 2024-05-22); https://www.sec.gov/rules-regulations/fee-rate-advisories/2025-2 ($27.80 through 2025-05-13)"
+        },
+        {
+          "from": "2025-05-14",
+          "from_ns": 1747180800000000000,
+          "until": "2026-04-04",
+          "until_ns": 1775260800000000000,
+          "usd_per_million": 0.0,
+          "source": "https://www.sec.gov/rules-regulations/fee-rate-advisories/2025-2 ($0.00 per million on/after 2025-05-14); https://www.sec.gov/rules-regulations/fee-rate-advisories/2026-2 ($0.00 through 2026-04-03)"
+        },
+        {
+          "from": "2026-04-04",
+          "from_ns": 1775260800000000000,
+          "usd_per_million": 20.6,
+          "source": "https://www.sec.gov/rules-regulations/fee-rate-advisories/2026-2 ($20.60 per million on/after 2026-04-04, until 60 days after the FY2027 appropriation is enacted)"
+        }
+      ],
+      "finra_taf": [
+        {
+          "from": "2019-01-01",
+          "from_ns": 1546300800000000000,
+          "until": "2022-01-01",
+          "until_ns": 1640995200000000000,
+          "per_share": 0.000119,
+          "max_per_trade": 5.95,
+          "source": "https://www.finra.org/sites/default/files/2020-10/NOF%20IMM%20EFF%20FINRA-2020-032.pdf (SR-FINRA-2020-032, 85 FR No. 203, 2020-10-20: $0.000119 per share, max $5.95 per trade since 2012, unchanged for 2020 and 2021)"
+        },
+        {
+          "from": "2022-01-01",
+          "from_ns": 1640995200000000000,
+          "until": "2023-01-01",
+          "until_ns": 1672531200000000000,
+          "per_share": 0.00013,
+          "max_per_trade": 6.49,
+          "source": "https://www.finra.org/sites/default/files/2020-10/NOF%20IMM%20EFF%20FINRA-2020-032.pdf (SR-FINRA-2020-032 schedule, 2022: $0.000130 per share, max $6.49)"
+        },
+        {
+          "from": "2023-01-01",
+          "from_ns": 1672531200000000000,
+          "until": "2024-01-01",
+          "until_ns": 1704067200000000000,
+          "per_share": 0.000145,
+          "max_per_trade": 7.27,
+          "source": "https://www.finra.org/sites/default/files/2020-10/NOF%20IMM%20EFF%20FINRA-2020-032.pdf (SR-FINRA-2020-032 schedule, 2023: $0.000145 per share, max $7.27)"
+        },
+        {
+          "from": "2024-01-01",
+          "from_ns": 1704067200000000000,
+          "until": "2026-01-01",
+          "until_ns": 1767225600000000000,
+          "per_share": 0.000166,
+          "max_per_trade": 8.3,
+          "source": "https://www.finra.org/rules-guidance/rule-filings/sr-finra-2024-019/fee-adjustment-schedule (2024 and 2025: $0.000166 per share, max $8.30; 2024 also in https://www.finra.org/sites/default/files/2020-10/NOF%20IMM%20EFF%20FINRA-2020-032.pdf)"
+        },
+        {
+          "from": "2026-01-01",
+          "from_ns": 1767225600000000000,
+          "until": "2026-10-01",
+          "until_ns": 1790812800000000000,
+          "per_share": 0.000195,
+          "max_per_trade": 9.79,
+          "source": "https://www.finra.org/rules-guidance/rule-filings/sr-finra-2024-019/fee-adjustment-schedule (2026: $0.000195 per share, max $9.79); paused from 2026-10-01 by https://www.finra.org/sites/default/files/2026-09/SR-FINRA-2026-021.pdf"
+        },
+        {
+          "from": "2026-10-01",
+          "from_ns": 1790812800000000000,
+          "until": "2027-01-01",
+          "until_ns": 1798761600000000000,
+          "per_share": 0.0,
+          "max_per_trade": 0.0,
+          "source": "https://www.finra.org/sites/default/files/2026-09/SR-FINRA-2026-021.pdf (SR-FINRA-2026-021, filed for immediate effectiveness: TAF paused, $0.00, for transactions 2026-10-01 through 2026-12-31; resumes 2027-01-01)"
+        },
+        {
+          "from": "2027-01-01",
+          "from_ns": 1798761600000000000,
+          "until": "2028-01-01",
+          "until_ns": 1830297600000000000,
+          "per_share": 0.000232,
+          "max_per_trade": 11.61,
+          "source": "https://www.finra.org/rules-guidance/rule-filings/sr-finra-2024-019/fee-adjustment-schedule (2027, scheduled: $0.000232 per share, max $11.61)"
+        },
+        {
+          "from": "2028-01-01",
+          "from_ns": 1830297600000000000,
+          "until": "2029-01-01",
+          "until_ns": 1861920000000000000,
+          "per_share": 0.00024,
+          "max_per_trade": 12.05,
+          "source": "https://www.finra.org/rules-guidance/rule-filings/sr-finra-2024-019/fee-adjustment-schedule (2028, scheduled: $0.000240 per share, max $12.05)"
+        },
+        {
+          "from": "2029-01-01",
+          "from_ns": 1861920000000000000,
+          "per_share": 0.000249,
+          "max_per_trade": 12.5,
+          "source": "https://www.finra.org/rules-guidance/rule-filings/sr-finra-2024-019/fee-adjustment-schedule (2029, scheduled: $0.000249 per share, max $12.50; last year of the schedule)"
+        }
+      ]
+    }
+  reference__sectors.json: |
+    {
+      "x-version": 1,
+      "description": "Sector taxonomy for the breadth universe (research/breadth/universe.json, 100 names measured on 2019-01-30). Used by iap.portfolio.exposures.build_exposure_matrix for the sector-neutral rows of the cross-sectional book (v1.17 C1). A symbol absent here, or in a sector with fewer than two members, falls into the sector_unknown bucket, which gets a neutrality row like any sector.",
+      "source": "GICS sector of each operating company as classified by its listing exchange / index provider at the selection date (the 11-sector scheme in force since the September 2018 Communication Services reshuffle), from the issuer's own 10-K business description where the GICS code is not public; written from public reference knowledge by the WS-C session on 2026-10-15, NOT from a licensed data feed. Exchange-traded products are bucketed as ETF (equity, bond, commodity and volatility products alike) because sector neutrality among them is a question of asset exposure the book does not model; ETNs (VXXB, TVIX) are in the same bucket. Symbols marked unknown are those the session could not classify with confidence. The owner should replace this file with a vendor taxonomy before the breadth prereg (plan C8).",
+      "as_of": "2019-01-30",
+      "scheme": "GICS sectors (11) + ETF bucket",
+      "sectors": {
+        "AMD": "Information Technology",
+        "HMNY": "unknown",
+        "SPY": "ETF",
+        "VALE": "Materials",
+        "EEM": "ETF",
+        "AAPL": "Information Technology",
+        "SIRI": "Communication Services",
+        "CZR": "Consumer Discretionary",
+        "GE": "Industrials",
+        "BAC": "Financials",
+        "T": "Communication Services",
+        "QQQ": "ETF",
+        "GDX": "ETF",
+        "XLF": "ETF",
+        "MSFT": "Information Technology",
+        "CODX": "Health Care",
+        "FB": "Communication Services",
+        "SQQQ": "ETF",
+        "MU": "Information Technology",
+        "EWZ": "ETF",
+        "INTC": "Information Technology",
+        "FXI": "ETF",
+        "NVDA": "Information Technology",
+        "TQQQ": "ETF",
+        "CSCO": "Information Technology",
+        "FCX": "Materials",
+        "CRON": "Health Care",
+        "VXXB": "ETF",
+        "XLP": "ETF",
+        "EBAY": "Consumer Discretionary",
+        "QCOM": "Information Technology",
+        "CMCSA": "Communication Services",
+        "JD": "Consumer Discretionary",
+        "XOP": "ETF",
+        "CLF": "Materials",
+        "XLI": "ETF",
+        "IWM": "ETF",
+        "BABA": "Consumer Discretionary",
+        "XLU": "ETF",
+        "P": "Communication Services",
+        "AABA": "Financials",
+        "PFE": "Health Care",
+        "XLK": "ETF",
+        "AMAT": "Information Technology",
+        "VZ": "Communication Services",
+        "TVIX": "ETF",
+        "EFA": "ETF",
+        "CHK": "Energy",
+        "MO": "Consumer Staples",
+        "FDC": "Information Technology",
+        "HYG": "ETF",
+        "MYL": "Health Care",
+        "XLE": "ETF",
+        "SBUX": "Consumer Discretionary",
+        "TLT": "ETF",
+        "SGYP": "Health Care",
+        "KEY": "Financials",
+        "JNUG": "ETF",
+        "USO": "ETF",
+        "NOK": "Information Technology",
+        "VWO": "ETF",
+        "ECA": "Energy",
+        "ORCL": "Information Technology",
+        "F": "Consumer Discretionary",
+        "WMT": "Consumer Staples",
+        "NIO": "Consumer Discretionary",
+        "OHGI": "unknown",
+        "TSLA": "Consumer Discretionary",
+        "IEMG": "ETF",
+        "AMLP": "ETF",
+        "NBEV": "Consumer Staples",
+        "PYPL": "Information Technology",
+        "NUGT": "ETF",
+        "PBR": "Energy",
+        "GGB": "Materials",
+        "ATVI": "Communication Services",
+        "XLV": "ETF",
+        "MRVL": "Information Technology",
+        "WFC": "Financials",
+        "GLD": "ETF",
+        "RWLK": "Health Care",
+        "PCG": "Utilities",
+        "DWDP": "Materials",
+        "MS": "Financials",
+        "ITUB": "Financials",
+        "AAL": "Industrials",
+        "FLEX": "Information Technology",
+        "X": "Materials",
+        "BBD": "Financials",
+        "DAL": "Industrials",
+        "PDD": "Consumer Discretionary",
+        "GDXJ": "ETF",
+        "SQ": "Information Technology",
+        "C": "Financials",
+        "FISV": "Information Technology",
+        "AUY": "Materials",
+        "JPM": "Financials",
+        "SMH": "ETF",
+        "NLY": "Financials",
+        "ABEV": "Consumer Staples"
+      }
+    }
+  reference__venue_latency.json: |
+    {
+      "x-version": 2,
+      "description": "v1.17 (review X-2): ASSUMED order-entry latency per source venue, written into an ingested real dataset's configs/venues/venues.json by iap.marketdata.ingest (real feeds carry exchange timestamps only, so nothing here is measured). mean_ns is the MEAN of the simulator's base + U[0, jitter_ns] draw (iap.execution.realism.simulator_latency_base_ns converts). The values equal configs/prereg/v3.json venue_latency; a pre-registration's venue_latency overrides them. v2.0 stage 2 D4 (D-06): feed_delay is the DECLARED market-data delay the execution replay applies when a caller does not pass md_delay_ns (iap.execution.latency.declared_feed_delay): the replayed event stamped exchange_ts at t is seen at t + default_ns. It is an assumption (real ITCH and IEX HIST carry exchange time only; the IEX capture offset is unknown), never a measurement, and never zero by default. engine_decision_to_arrival_ns is the engine's one fill-price convention (E0 section 9 / C8; iap.execution.sim.LATENCY_NS asserts equality); sensitivity_steps_ns is the plan 5.9 grid every execution number is reported at.",
+      "default": {
+        "mean_ns": 250000,
+        "jitter_ns": 100000
+      },
+      "venues": {
+        "NASDAQ": {
+          "mean_ns": 250000,
+          "jitter_ns": 100000
+        }
+      },
+      "feed_delay": {
+        "default_ns": 100000,
+        "label": "assumed",
+        "default_route": "default",
+        "provenance": "configs/prereg/v2.json and v3.json feed_latency_ns (100 us, the primary assumed feed leg of the maker and quoting backtests since v1.14); chosen as the one declared value so every route states the same assumption unless it declares its own",
+        "routes": {
+          "default": {
+            "receive_ts": "receive_ts == exchange_ts in the data (the feed carries exchange time only); the replay sees the event at exchange_ts + md_delay_ns"
+          },
+          "itch50": {
+            "receive_ts": "receive_ts == exchange_ts (Nasdaq TotalView-ITCH 5.0 sample files carry the exchange timestamp only; no capture stamp exists); seen at exchange_ts + md_delay_ns"
+          },
+          "iex-deep-plus": {
+            "receive_ts": "receive_ts == exchange_ts (IEX HIST messages carry IEX's UTC send timestamp; the pcap capture stamp is NOT used on this route); seen at exchange_ts + md_delay_ns"
+          },
+          "iex-deep": {
+            "receive_ts": "receive_ts == exchange_ts (as iex-deep-plus; price levels, synthetic orders); seen at exchange_ts + md_delay_ns"
+          },
+          "iex-capture": {
+            "receive_ts": "receive_ts = the capture host's packet stamp (ingest --capture-ts, datasets iex_capts/*): receive_ts - exchange_ts contains an unidentified constant offset (about 37 s, TAI-stamped host), so only within-capture differences are interpretable and no absolute feed latency is claimed; the replay still applies md_delay_ns to exchange_ts, it does not read the capture stamp"
+          },
+          "synthetic": {
+            "receive_ts": "receive_ts = exchange_ts + the generator's drawn latency (iap.marketdata generate); the replay applies md_delay_ns on top, as for a real route"
+          }
+        }
+      },
+      "engine_decision_to_arrival_ns": 500000000,
+      "sensitivity_steps_ns": [
+        500000000,
+        1000000000,
+        2000000000,
+        5000000000
+      ]
+    }
+  risk__portfolio_limits.json: |
+    {
+      "x-version": 1,
+      "limits_version": "portfolio_limits_v1",
+      "description": "Enforced book-level limits (v1.18 REL-17; iap.risk.portfolio_limits). Weights are fractions of capital. Research defaults for a dollar- and beta-neutral intraday book, chosen before any result was computed with them; a paper or live deployment must commit its own version. null = inactive.",
+      "limits": {
+        "gross_max": 2.0,
+        "net_max": 0.05,
+        "name_max": 0.10,
+        "sector_net_max": 0.10,
+        "sector_gross_max": 0.60,
+        "beta_max": 0.10,
+        "participation_max": 0.01,
+        "signal_share_max": 0.60,
+        "signal_corr_max": 0.80,
+        "daily_loss_limit": 0.02,
+        "drawdown_stop": 0.05
+      }
+    }
+  risk__risk.json: |
+    {
+      "x-version": 4,
+      "description": "Complete pinned hard-risk limit set (spec section 16), consumed by the Rust risk engine (rust/risk, normative) and its Java port. FAIL-CLOSED: a missing or invalid limit puts the engine in reject-everything mode; every decision is emitted as a RiskEvent (schemas/risk/risk_event.schema.json) to a JSONL audit log; decisions are deterministic and replayable. Money semantics (PLATFORM_CONVENTIONS.md section 11): every notional and loss figure is in currency.reporting_ccy; notional = qty x qty_unit x price_ticks x tick_size x fx_rate (qty_unit = lot_size for FX, 1 for EQUITY/ETF); quote currencies convert through currency.conversion (last consolidated mid of the named pair, inverted when the pair is REPORTING/CCY) and an order whose conversion is missing or stale is rejected with FX_RATE_MISSING. Loss limits act on daily P&L = realized (average cost) + unrealized (mark-to-market at the last consolidated mid) and latch the strategy/global kill switch on fills AND on mark updates. duplicate_order_window_ns 0 means the entire session; order rate is a per-strategy event-time token bucket (rate max_order_rate_per_sec, capacity order_rate_burst). x-version 4 (v1.14): market_data.max_mid_jump_ratio drops a two-sided mark update more than that factor away from the stored one (crossed books are always dropped); pre_trade is the SEC 15c3-5 set, checks 23-29 after every legacy check (restricted list, open orders and open notional per strategy, per-strategy position, participation of session market volume, per-strategy cancel rate, per-venue message rate) plus max_tracked_keys, the bound of every per-key state map; overrides bounds a loss-limit override (max_loss_override_multiple x the configured limit, min_approvers distinct comma-separated approvers). Every x-version 4 key is optional: absent or null turns that control off. max_participation_bps is off here because it needs the market trade-print feed (RiskEngine.on_market_trade) that the live gateway supplies.",
+      "global": {
+        "kill_switch_engaged": false,
+        "max_gross_notional": 5000000.0,
+        "max_net_notional": 2500000.0,
+        "max_daily_loss": 250000.0,
+        "max_order_rate_per_sec": 500,
+        "order_rate_burst": 4
+      },
+      "per_order": {
+        "max_order_qty": 50000,
+        "max_order_notional": 1000000.0,
+        "price_band_bps": 200.0,
+        "stale_book_reject": true,
+        "duplicate_order_window_ns": 0
+      },
+      "per_instrument": {
+        "max_position_qty": 100000,
+        "max_instrument_notional": 2400000.0
+      },
+      "per_strategy": {
+        "max_daily_loss": 50000.0
+      },
+      "market_data": {
+        "max_sequence_gap_before_halt": 1,
+        "stale_feed_timeout_ns": 5000000000,
+        "max_mid_jump_ratio": 10.0
+      },
+      "currency": {
+        "reporting_ccy": "USD",
+        "conversion": {
+          "EUR": {"instrument_id": 101, "invert": false},
+          "GBP": {"instrument_id": 102, "invert": false},
+          "JPY": {"instrument_id": 103, "invert": true},
+          "AUD": {"instrument_id": 104, "invert": false},
+          "CAD": {"instrument_id": 105, "invert": true},
+          "CHF": {"instrument_id": 106, "invert": true},
+          "NZD": {"instrument_id": 107, "invert": false}
+        }
+      },
+      "pre_trade": {
+        "restricted_instruments": [],
+        "max_open_orders": 1000,
+        "max_open_notional": 5000000.0,
+        "max_strategy_position_qty": 100000,
+        "max_cancels_per_sec": 1000.0,
+        "cancel_burst": 100.0,
+        "max_venue_msgs_per_sec": 1000.0,
+        "venue_msg_burst": 100.0,
+        "max_tracked_keys": 1000000
+      },
+      "overrides": {
+        "max_loss_override_multiple": 2.0,
+        "min_approvers": 2
+      }
+    }
+  risk__stress_scenarios.json: |
+    {
+      "x-version": 1,
+      "description": "Named stress scenarios for iap.portfolio.factor_risk.run_stress (v1.18 REL-17). Each scenario is a set of factor moves in return units: 'market' is the reference-ETF return (it reaches each name through its beta); 'sector:<name>' moves are residual sector returns ON TOP of the market move. Market magnitudes are rounded one-day S&P 500 closes on the named dates from public index history; sector and size moves are hypothetical, stated as such, and not calibrated to any dataset.",
+      "scenarios": [
+        {"name": "market_down_5pct", "description": "Hypothetical: reference ETFs -5 %.", "factor_moves": {"market": -0.05}},
+        {"name": "market_up_5pct", "description": "Hypothetical: reference ETFs +5 % (short-side squeeze).", "factor_moves": {"market": 0.05}},
+        {"name": "black_monday_1987", "description": "S&P 500 close-to-close 1987-10-19, about -20.5 %.", "factor_moves": {"market": -0.205}},
+        {"name": "covid_2020_03_16", "description": "S&P 500 close-to-close 2020-03-16, about -12 %.", "factor_moves": {"market": -0.12}},
+        {"name": "tech_selloff", "description": "Hypothetical: market -3 % with Information Technology a further -6 % and Communication Services -4 %.", "factor_moves": {"market": -0.03, "sector:Information Technology": -0.06, "sector:Communication Services": -0.04}},
+        {"name": "rotation_value", "description": "Hypothetical: no market move; Information Technology -4 %, Financials +4 %, Energy +5 %.", "factor_moves": {"sector:Information Technology": -0.04, "sector:Financials": 0.04, "sector:Energy": 0.05}},
+        {"name": "liquidity_crunch", "description": "Hypothetical: market -4 % and the least-liquid names (bucket q1, the baseline) lag: the middle bucket q2 +2 % and the most-liquid bucket q3 +4 % relative to q1.", "factor_moves": {"market": -0.04, "liquidity:q2": 0.02, "liquidity:q3": 0.04}}
+      ]
+    }
+  strategies__alpha_params.json: |
+    {
+      "data_version": "116b77873de422ddd3b4f875625a0d8bba7dc2850068aae6ed807e944fb34573",
+      "description": "Fitted flagship-alpha parameters (iap.alpha). model linear_z_v1: er = beta * clip((raw - mu)/(sigma + 1e-12), +-z_clip); conf = min(1, |z|/conf_scale); a dead alpha (sigma <= 0 or beta == 0) scores (0, 0) on every row. The provenance header identifies the feature registry, the data and the commit these numbers were fitted with; every loader rejects a feature_version that differs from its engine's registry hash. See /API_ALPHA.md section 2.",
+      "feature_version": "585dd7b92b738f9da7df863dba1ac049ff10b75b60a8559baac1e49b6f3062ac",
+      "git_commit": "74c89d87165641de31d192d54a31204e0d43d18f",
+      "git_dirty": true,
+      "git_dirty_hash": "a1cb60d7b06295999e581ea66f375d920881be62214f127fa2cb5c684632ebe9",
+      "params": {
+        "EQ01": {
+          "alpha_id": "EQ01",
+          "beta": 1.1068831705729134e-07,
+          "beta_fit": 1.1068831705729134e-07,
+          "conf_scale": 2.0,
+          "dead": false,
+          "features": [
+            "micro_mid_dev_bps_v1"
+          ],
+          "fitted": true,
+          "horizon": "1s",
+          "hypothesis_confirmed": true,
+          "model": "linear_z_v1",
+          "mu": 0.01380455661246978,
+          "n_train": 80263,
+          "sigma": 1.4450104550656924,
+          "train_window": {
+            "end_ts": 1787603100184527543,
+            "start_ts": 1787529602028520532
+          },
+          "z_clip": 4.0
+        },
+        "EQ02": {
+          "alpha_id": "EQ02",
+          "beta": 2.598364714259339e-06,
+          "beta_fit": 2.598364714259339e-06,
+          "conf_scale": 2.0,
+          "dead": false,
+          "features": [
+            "ofi_norm_l1_w1s_v1"
+          ],
+          "fitted": true,
+          "horizon": "5s",
+          "hypothesis_confirmed": true,
+          "model": "linear_z_v1",
+          "mu": -0.0002840408231238961,
+          "n_train": 80027,
+          "sigma": 0.3023968982985558,
+          "train_window": {
+            "end_ts": 1787603100184527543,
+            "start_ts": 1787529602028520532
+          },
+          "z_clip": 4.0
+        },
+        "EQ03": {
+          "alpha_id": "EQ03",
+          "beta": 2.169274885144194e-06,
+          "beta_fit": 2.169274885144194e-06,
+          "conf_scale": 2.0,
+          "dead": false,
+          "features": [
+            "ofi_norm_l1_w1s_v1",
+            "ofi_norm_l5_w1s_v1",
+            "ofi_norm_l5_w5s_v1"
+          ],
+          "fitted": true,
+          "horizon": "5s",
+          "hypothesis_confirmed": true,
+          "model": "linear_z_v1",
+          "mu": -0.00014165970907901876,
+          "n_train": 80027,
+          "sigma": 0.16900684719126083,
+          "train_window": {
+            "end_ts": 1787603100184527543,
+            "start_ts": 1787529602028520532
+          },
+          "z_clip": 4.0
+        },
+        "EQ04": {
+          "alpha_id": "EQ04",
+          "beta": -4.940415999148425e-07,
+          "beta_fit": -4.940415999148425e-07,
+          "conf_scale": 2.0,
+          "dead": false,
+          "features": [
+            "trade_imbalance_w10s_v1"
+          ],
+          "fitted": true,
+          "horizon": "5s",
+          "hypothesis_confirmed": false,
+          "model": "linear_z_v1",
+          "mu": -0.004231434457915294,
+          "n_train": 43050,
+          "sigma": 0.9061214406619946,
+          "train_window": {
+            "end_ts": 1787603100184527543,
+            "start_ts": 1787529602028520532
+          },
+          "z_clip": 4.0
+        },
+        "EQ05": {
+          "alpha_id": "EQ05",
+          "beta": 3.0739804815696524e-07,
+          "beta_fit": 3.0739804815696524e-07,
+          "conf_scale": 2.0,
+          "dead": false,
+          "features": [
+            "queue_depletion_rate_bid_w1s_v1",
+            "queue_depletion_rate_ask_w1s_v1",
+            "queue_replenish_rate_bid_w1s_v1",
+            "queue_replenish_rate_ask_w1s_v1"
+          ],
+          "fitted": true,
+          "horizon": "1s",
+          "hypothesis_confirmed": true,
+          "model": "linear_z_v1",
+          "mu": -0.005757957053767577,
+          "n_train": 80215,
+          "sigma": 0.6494510192311751,
+          "train_window": {
+            "end_ts": 1787603100184527543,
+            "start_ts": 1787529602028520532
+          },
+          "z_clip": 4.0
+        },
+        "EQ06": {
+          "alpha_id": "EQ06",
+          "beta": 7.1646711756799976e-06,
+          "beta_fit": 7.1646711756799976e-06,
+          "conf_scale": 2.0,
+          "dead": false,
+          "features": [
+            "ret_vol_adj_10s_v1"
+          ],
+          "fitted": true,
+          "horizon": "10s",
+          "hypothesis_confirmed": true,
+          "model": "linear_z_v1",
+          "mu": 0.006134256989074779,
+          "n_train": 56702,
+          "sigma": 3.6905512630554465,
+          "train_window": {
+            "end_ts": 1787603100184527543,
+            "start_ts": 1787529602028520532
+          },
+          "z_clip": 4.0
+        },
+        "EQ07": {
+          "alpha_id": "EQ07",
+          "beta": -3.357586000265529e-06,
+          "beta_fit": -3.357586000265529e-06,
+          "conf_scale": 2.0,
+          "dead": false,
+          "features": [
+            "ret_vol_adj_1s_v1"
+          ],
+          "fitted": true,
+          "horizon": "10s",
+          "hypothesis_confirmed": false,
+          "model": "linear_z_v1",
+          "mu": -0.0004271203573374569,
+          "n_train": 56702,
+          "sigma": 2.007351615847936,
+          "train_window": {
+            "end_ts": 1787603100184527543,
+            "start_ts": 1787529602028520532
+          },
+          "z_clip": 4.0
+        },
+        "EQ08": {
+          "alpha_id": "EQ08",
+          "beta": -9.479596102689286e-06,
+          "beta_fit": -9.479596102689286e-06,
+          "conf_scale": 2.0,
+          "dead": false,
+          "features": [
+            "mid_price_v1",
+            "traded_volume_w10s_v1"
+          ],
+          "fitted": true,
+          "horizon": "10s",
+          "hypothesis_confirmed": false,
+          "model": "linear_z_v1",
+          "mu": 0.31216469460978163,
+          "n_train": 64190,
+          "sigma": 5.3758549488936085,
+          "train_window": {
+            "end_ts": 1787603100184527543,
+            "start_ts": 1787529602028520532
+          },
+          "z_clip": 4.0
+        },
+        "EQ09": {
+          "alpha_id": "EQ09",
+          "beta": -7.570863881692383e-06,
+          "beta_fit": -7.570863881692383e-06,
+          "conf_scale": 2.0,
+          "dead": false,
+          "features": [
+            "ret_resid_10s_v1"
+          ],
+          "fitted": true,
+          "horizon": "10s",
+          "hypothesis_confirmed": false,
+          "model": "linear_z_v1",
+          "mu": 1.7897728102131706e-07,
+          "n_train": 22563,
+          "sigma": 0.00027130957778274804,
+          "train_window": {
+            "end_ts": 1787603100184527543,
+            "start_ts": 1787529602028520532
+          },
+          "z_clip": 4.0
+        },
+        "EQ10": {
+          "alpha_id": "EQ10",
+          "beta": -1.0384579826760363e-07,
+          "beta_fit": -1.0384579826760363e-07,
+          "conf_scale": 2.0,
+          "dead": false,
+          "features": [
+            "ref_ret_1s_v1"
+          ],
+          "fitted": true,
+          "horizon": "1s",
+          "hypothesis_confirmed": false,
+          "model": "linear_z_v1",
+          "mu": -8.496817235985752e-10,
+          "n_train": 73095,
+          "sigma": 6.415451462582801e-06,
+          "train_window": {
+            "end_ts": 1787603100184527543,
+            "start_ts": 1787529602028520532
+          },
+          "z_clip": 4.0
+        },
+        "EQ11": {
+          "alpha_id": "EQ11",
+          "beta": -4.028722611060179e-06,
+          "beta_fit": -4.028722611060179e-06,
+          "conf_scale": 2.0,
+          "dead": false,
+          "features": [
+            "ret_log_1m_v1"
+          ],
+          "fitted": true,
+          "horizon": "15m",
+          "hypothesis_confirmed": false,
+          "model": "linear_z_v1",
+          "mu": -0.0018332206252977216,
+          "n_train": 49823,
+          "sigma": 0.9835889969938453,
+          "train_window": {
+            "end_ts": 1787603100184527543,
+            "start_ts": 1787529602028520532
+          },
+          "z_clip": 4.0
+        },
+        "EQ12": {
+          "alpha_id": "EQ12",
+          "beta": 2.6303830367700187e-06,
+          "beta_fit": 2.6303830367700187e-06,
+          "conf_scale": 2.0,
+          "dead": false,
+          "features": [
+            "ofi_norm_l1_w1s_v1",
+            "liq_regime_ratio_v1"
+          ],
+          "fitted": true,
+          "horizon": "5s",
+          "hypothesis_confirmed": true,
+          "model": "linear_z_v1",
+          "mu": -0.00032212967153791473,
+          "n_train": 79257,
+          "sigma": 0.30927716408385636,
+          "train_window": {
+            "end_ts": 1787603100184527543,
+            "start_ts": 1787529602028520532
+          },
+          "z_clip": 4.0
+        },
+        "FX01": {
+          "alpha_id": "FX01",
+          "beta": 2.341201428937859e-08,
+          "beta_fit": 2.341201428937859e-08,
+          "conf_scale": 2.0,
+          "dead": false,
+          "features": [
+            "micro_mid_dev_bps_v1"
+          ],
+          "fitted": true,
+          "horizon": "500ms",
+          "hypothesis_confirmed": true,
+          "model": "linear_z_v1",
+          "mu": 0.00264244441720665,
+          "n_train": 25457,
+          "sigma": 0.09139176755028924,
+          "train_window": {
+            "end_ts": 1787603100184527543,
+            "start_ts": 1787529602028520532
+          },
+          "z_clip": 4.0
+        },
+        "FX02": {
+          "alpha_id": "FX02",
+          "beta": -6.706933381533298e-07,
+          "beta_fit": -6.706933381533298e-07,
+          "conf_scale": 2.0,
+          "dead": false,
+          "features": [
+            "trade_imbalance_w1m_v1"
+          ],
+          "fitted": true,
+          "horizon": "1m",
+          "hypothesis_confirmed": false,
+          "model": "linear_z_v1",
+          "mu": -0.004271753165608634,
+          "n_train": 7081,
+          "sigma": 0.9569217530021112,
+          "train_window": {
+            "end_ts": 1787603100184527543,
+            "start_ts": 1787529602028520532
+          },
+          "z_clip": 4.0
+        },
+        "FX03": {
+          "alpha_id": "FX03",
+          "beta": -2.4119060687415503e-07,
+          "beta_fit": -2.4119060687415503e-07,
+          "conf_scale": 2.0,
+          "dead": false,
+          "features": [
+            "ofi_norm_l1_w30s_v1",
+            "ofi_norm_l5_w30s_v1"
+          ],
+          "fitted": true,
+          "horizon": "1m",
+          "hypothesis_confirmed": false,
+          "model": "linear_z_v1",
+          "mu": -0.007369643110510263,
+          "n_train": 17845,
+          "sigma": 0.494462061439517,
+          "train_window": {
+            "end_ts": 1787603100184527543,
+            "start_ts": 1787529602028520532
+          },
+          "z_clip": 4.0
+        },
+        "FX04": {
+          "alpha_id": "FX04",
+          "beta": 4.208625987175265e-07,
+          "beta_fit": 4.208625987175265e-07,
+          "conf_scale": 2.0,
+          "dead": false,
+          "features": [
+            "imbalance_l1_v1",
+            "venue_imbalance_divergence_v1"
+          ],
+          "fitted": true,
+          "horizon": "30s",
+          "hypothesis_confirmed": true,
+          "model": "linear_z_v1",
+          "mu": 0.01918175815456695,
+          "n_train": 24601,
+          "sigma": 0.39905569399711804,
+          "train_window": {
+            "end_ts": 1787603100184527543,
+            "start_ts": 1787529602028520532
+          },
+          "z_clip": 4.0
+        },
+        "FX05": {
+          "alpha_id": "FX05",
+          "beta": -6.302406377742795e-07,
+          "beta_fit": -6.302406377742795e-07,
+          "conf_scale": 2.0,
+          "dead": false,
+          "features": [
+            "ret_log_1m_v1"
+          ],
+          "fitted": true,
+          "horizon": "5m",
+          "hypothesis_confirmed": false,
+          "model": "linear_z_v1",
+          "mu": 2.81198119328627e-07,
+          "n_train": 7074,
+          "sigma": 1.7526341559477277e-05,
+          "train_window": {
+            "end_ts": 1787603100184527543,
+            "start_ts": 1787529602028520532
+          },
+          "z_clip": 4.0
+        },
+        "FX06": {
+          "alpha_id": "FX06",
+          "beta": 6.632420704425298e-07,
+          "beta_fit": 6.632420704425298e-07,
+          "conf_scale": 2.0,
+          "dead": false,
+          "features": [
+            "ret_log_1m_v1"
+          ],
+          "fitted": true,
+          "horizon": "30s",
+          "hypothesis_confirmed": true,
+          "model": "linear_z_v1",
+          "mu": 6.308846717893732e-07,
+          "n_train": 24470,
+          "sigma": 2.143747727708544e-05,
+          "train_window": {
+            "end_ts": 1787603100184527543,
+            "start_ts": 1787529602028520532
+          },
+          "z_clip": 4.0
+        },
+        "FX07": {
+          "alpha_id": "FX07",
+          "beta": -2.5833732586541145e-07,
+          "beta_fit": -2.5833732586541145e-07,
+          "conf_scale": 2.0,
+          "dead": false,
+          "features": [
+            "ref_ret_30s_v1"
+          ],
+          "fitted": true,
+          "horizon": "1m",
+          "hypothesis_confirmed": false,
+          "model": "linear_z_v1",
+          "mu": 4.841717320377914e-07,
+          "n_train": 17029,
+          "sigma": 1.6900213173970254e-05,
+          "train_window": {
+            "end_ts": 1787603100184527543,
+            "start_ts": 1787529602028520532
+          },
+          "z_clip": 4.0
+        },
+        "FX08": {
+          "alpha_id": "FX08",
+          "beta": 4.507396637629723e-06,
+          "beta_fit": 4.507396637629723e-06,
+          "conf_scale": 2.0,
+          "dead": false,
+          "features": [
+            "ret_vol_adj_1m_v1",
+            "liq_regime_flag_v1"
+          ],
+          "fitted": true,
+          "horizon": "1m",
+          "hypothesis_confirmed": true,
+          "model": "linear_z_v1",
+          "mu": 0.005242051817012538,
+          "n_train": 16959,
+          "sigma": 5.743999153428083,
+          "train_window": {
+            "end_ts": 1787603100184527543,
+            "start_ts": 1787529602028520532
+          },
+          "z_clip": 4.0
+        },
+        "FX09": {
+          "alpha_id": "FX09",
+          "beta": -5.577001798840196e-06,
+          "beta_fit": -5.577001798840196e-06,
+          "conf_scale": 2.0,
+          "dead": false,
+          "features": [
+            "ret_vol_adj_10s_v1",
+            "vol_regime_ratio_v1"
+          ],
+          "fitted": true,
+          "horizon": "1m",
+          "hypothesis_confirmed": false,
+          "model": "linear_z_v1",
+          "mu": 0.06184371005435181,
+          "n_train": 16837,
+          "sigma": 6.202045046607035,
+          "train_window": {
+            "end_ts": 1787603100184527543,
+            "start_ts": 1787529602028520532
+          },
+          "z_clip": 4.0
+        },
+        "FX10": {
+          "alpha_id": "FX10",
+          "beta": 2.4234340569942158e-06,
+          "beta_fit": 2.4234340569942158e-06,
+          "conf_scale": 2.0,
+          "dead": false,
+          "features": [
+            "ret_vol_adj_1m_v1",
+            "minute_of_day_v1"
+          ],
+          "fitted": true,
+          "horizon": "1m",
+          "hypothesis_confirmed": true,
+          "model": "linear_z_v1",
+          "mu": 0.03555117475711541,
+          "n_train": 16959,
+          "sigma": 3.2757660971437628,
+          "train_window": {
+            "end_ts": 1787603100184527543,
+            "start_ts": 1787529602028520532
+          },
+          "z_clip": 4.0
+        },
+        "FX11": {
+          "alpha_id": "FX11",
+          "beta": 5.316309541738691e-06,
+          "beta_fit": 5.316309541738691e-06,
+          "conf_scale": 2.0,
+          "dead": false,
+          "features": [
+            "vol_ratio_w10s_w1m_v1",
+            "ret_vol_adj_1m_v1"
+          ],
+          "fitted": true,
+          "horizon": "5m",
+          "hypothesis_confirmed": true,
+          "model": "linear_z_v1",
+          "mu": -0.16453503795100177,
+          "n_train": 16797,
+          "sigma": 6.930632223651231,
+          "train_window": {
+            "end_ts": 1787603100184527543,
+            "start_ts": 1787529602028520532
+          },
+          "z_clip": 4.0
+        },
+        "FX12": {
+          "alpha_id": "FX12",
+          "beta": 3.4185134648259466e-07,
+          "beta_fit": 3.4185134648259466e-07,
+          "conf_scale": 2.0,
+          "dead": false,
+          "features": [
+            "imbalance_l1_v1",
+            "venue_update_hhi_w10s_v1"
+          ],
+          "fitted": true,
+          "horizon": "1m",
+          "hypothesis_confirmed": true,
+          "model": "linear_z_v1",
+          "mu": 0.004914977268207311,
+          "n_train": 19428,
+          "sigma": 0.1148270738350692,
+          "train_window": {
+            "end_ts": 1787603100184527543,
+            "start_ts": 1787529602028520532
+          },
+          "z_clip": 4.0
+        }
+      },
+      "train_window": {
+        "end_ts": 1787603100184527543,
+        "start_ts": 1787529602028520532
+      },
+      "x-version": 2
+    }
+  strategies__lifecycle.json: "{\n  \"x-version\": 3,\n  \"description\": \"Pinned alpha promotion lifecycle\
+    \ policy (iap.lifecycle; RESEARCH -> CANDIDATE -> VALIDATING -> PAPER -> ACTIVE -> WATCH -> RETIRED).\
+    \ The promotion gate thresholds equal the spec section 20 gates pinned in iap.validation.validate.GATES;\
+    \ the ACTIVE/WATCH/RETIRED rules are NOT duplicated here \u2014 they stay in strategies.json adaptive.lifecycle\
+    \ and are reused unchanged. Every number is a threshold a port must reproduce exactly; tests/golden/expected_lifecycle.json\
+    \ embeds the merged config. x-version 2 (v1.5.0): tstat_threshold names how statistical_significance\
+    \ gets its threshold \u2014 'ledger' (default) is max(gates.min_nw_tstat, the significance_threshold\
+    \ carried by the evidence), and evidence without one fails the gate; 'fixed' (the rule up to v1.4.0)\
+    \ is gates.min_nw_tstat alone. x-version 3 (v1.5.0): the cross_alpha_correlation gate on CANDIDATE\
+    \ -> VALIDATING \u2014 the largest absolute signal correlation with any peer at or beyond cross_alpha_min_state\
+    \ (VALIDATING, PAPER or ACTIVE; RETIRED peers never count) must be <= gates.max_cross_alpha_correlation;\
+    \ no such peer passes vacuously with value 0.0, and evidence without a cross_alpha block fails the\
+    \ gate; and the net_pnl_bootstrap_ci gate on the same edge \u2014 net_pnl_ci_gate 'required' (default)\
+    \ evaluates it, 'absent' (the legacy policy, which had no such gate) leaves it out: the lower bound\
+    \ of the stationary-bootstrap interval of the pooled 1x-cost net P&L carried by the evidence (pnl_bootstrap),\
+    \ taken at exactly gates.net_pnl_ci_level, must be > gates.min_net_pnl_ci_low; an alpha that made\
+    \ no trade, an interval at another level, a missing bound or a missing block fails the gate with value\
+    \ null.\",\n  \"policy\": \"lifecycle_v1\",\n  \"tstat_threshold\": \"ledger\",\n  \"cross_alpha_min_state\"\
+    : \"VALIDATING\",\n  \"net_pnl_ci_gate\": \"required\",\n  \"gates\": {\n    \"min_experiments_in_ledger\"\
+    : 1,\n    \"min_oos_ic\": 0.01,\n    \"min_nw_tstat\": 3.0,\n    \"min_fold_sign_consistency\": 0.7,\n\
+    \    \"min_folds\": 3,\n    \"min_net_return_bps\": 0.0,\n    \"min_capacity_usd\": 1000000.0,\n \
+    \   \"max_ic_rank_gap\": 1.0,\n    \"ic_rank_gap_eps\": 1e-12,\n    \"max_holdout_ic_gap\": 0.01,\n\
+    \    \"min_paper_sessions\": 5,\n    \"max_paper_ic_gap\": 0.01,\n    \"min_paper_net_pnl\": 0.0,\n\
+    \    \"max_kill_events\": 0,\n    \"max_cross_alpha_correlation\": 0.7,\n    \"min_net_pnl_ci_low\"\
+    : 0.0,\n    \"net_pnl_ci_level\": 0.95\n  },\n  \"demotion\": {\n    \"max_consecutive_failures\"\
+    : 3\n  }\n}\n"
+  strategies__strategies.json: "{\n  \"x-version\": 1,\n  \"description\": \"Strategy registry skeleton;\
+    \ alpha waves extend. All disabled by default. The 'adaptive' block pins the adaptability layer (drift\
+    \ thresholds, refit policies, lifecycle gates) \u2014 see /API_ADAPTIVE.md.\",\n  \"adaptive\": {\n\
+    \    \"x-version\": 2,\n    \"description\": \"Pinned adaptability parameters (iap.adaptive / iap.backtest.adaptive;\
+    \ normative contract /API_ADAPTIVE.md). All durations are event-time nanoseconds; no wall-clock anywhere.\
+    \ x-version 2 (v1.5.0): the block names ic_z_method ('hac' = the two-sample HAC z with the pair-weighted\
+    \ rolling IC, the default; 'legacy' = the z up to v1.4.0) and lifecycle.breach_rule ('cusum' with\
+    \ cusum_k / cusum_h, the default; 'consecutive' = retire_breach_evals consecutive breaches, the rule\
+    \ up to v1.4.0, which is the only reader of retire_breach_evals).\",\n    \"block_ns\": 900000000000,\n\
+    \    \"warmup_ns\": 9000000000000,\n    \"train_window_ns\": 86400000000000,\n    \"embargo_ns\":\
+    \ 60000000000,\n    \"monitor_window_ns\": 3600000000000,\n    \"ic_window_ns\": 7200000000000,\n\
+    \    \"ic_bucket_ns\": 300000000000,\n    \"min_psi_samples\": 200,\n    \"min_ic_buckets\": 4,\n\
+    \    \"ic_z_method\": \"hac\",\n    \"policies\": {\n      \"static\": {},\n      \"scheduled_weekly\"\
+    : {\n        \"period_ns\": 604800000000000\n      },\n      \"scheduled_daily\": {\n        \"period_ns\"\
+    : 86400000000000\n      },\n      \"drift_triggered\": {\n        \"psi_threshold\": 0.25,\n     \
+    \   \"ic_z_threshold\": -2.0,\n        \"min_refit_gap_ns\": 3600000000000\n      }\n    },\n    \"\
+    lifecycle\": {\n      \"watch_ic_gate\": 0.0,\n      \"reactivate_ic_gate\": 0.005,\n      \"retire_breach_evals\"\
+    : 6,\n      \"reactivate_evals\": 3,\n      \"breach_rule\": \"cusum\",\n      \"cusum_k\": 0.0025,\n\
+    \      \"cusum_h\": 0.01\n    }\n  },\n  \"defaults\": {\n    \"enabled\": false,\n    \"max_position_qty\"\
+    : 10000,\n    \"signal_threshold\": 0.0,\n    \"horizon_ns\": 1000000000,\n    \"seed\": 20260829\n\
+    \  },\n  \"strategies\": [\n    {\n      \"strategy_id\": \"EQ01_microprice\",\n      \"asset_class\"\
+    : \"EQUITY\",\n      \"model_version\": \"unset\"\n    },\n    {\n      \"strategy_id\": \"EQ02_ofi_l1\"\
+    ,\n      \"asset_class\": \"EQUITY\",\n      \"model_version\": \"unset\"\n    },\n    {\n      \"\
+    strategy_id\": \"FX01_quote_imbalance\",\n      \"asset_class\": \"FX\",\n      \"model_version\"\
+    : \"unset\"\n    },\n    {\n      \"strategy_id\": \"FX02_trade_flow\",\n      \"asset_class\": \"\
+    FX\",\n      \"model_version\": \"unset\"\n    }\n  ]\n}\n"
+  templates__regulatory_fees.json: |
+    {
+      "x-version": 1,
+      "description": "TEMPLATE (v1.13, X-P1-2): documented US equity regulatory fee values for the opt-in VenueSpec / CostModel fields sell_notional_fee_bps, per_share_fee_all, per_share_fee_cap, per_share_fee_sell_only. Nothing loads this file by default; copy the block for the period you replay into a venue row (configs/venues) or pass it to CostModel.with_regulatory_fees. Defaults everywhere stay 0.",
+      "periods": [
+        {
+          "label": "2019 (Nasdaq TotalView-ITCH sample days)",
+          "valid_from": "2019-04-16",
+          "sell_notional_fee_bps": 0.207,
+          "sec_section31_usd_per_million": 20.70,
+          "sec_source": "https://www.sec.gov/news/press-release/2019-30 (Fee Rate Advisory #2 FY2019: $20.70 per million for charge dates on/after 2019-04-16; $13.00 before)",
+          "per_share_fee_all": 0.000119,
+          "per_share_fee_cap": 5.95,
+          "per_share_fee_sell_only": true,
+          "finra_source": "FINRA By-Laws Schedule A Section 1 (Trading Activity Fee, covered equity sales): $0.000119 per share, max $5.95 per trade, in force in 2019; see https://www.finra.org/rules-guidance/rule-filings/sr-finra-2024-019/fee-adjustment-schedule for the schedule history"
+        },
+        {
+          "label": "current (2026)",
+          "valid_from": "2026-04-04",
+          "sell_notional_fee_bps": 0.206,
+          "sec_section31_usd_per_million": 20.60,
+          "sec_source": "https://www.sec.gov/rules-regulations/fee-rate-advisories/2026-2 (FY2026: $0.00 per million through 2026-04-03, $20.60 per million on/after 2026-04-04)",
+          "per_share_fee_all": 0.000195,
+          "per_share_fee_cap": 9.79,
+          "per_share_fee_sell_only": true,
+          "finra_source": "https://www.finra.org/rules-guidance/rule-filings/sr-finra-2024-019/fee-adjustment-schedule (TAF covered equity sales 2026: $0.000195 per share, max $9.79 per trade)"
+        }
+      ]
+    }
+  venues__venues.json: |
+    {
+      "x-version": 1,
+      "description": "Synthetic venues. Latency profile: receive_ts = exchange_ts + mean_ns + jitter (uniform in [0, jitter_ns], SplitMix64). Fees per share (EQ, negative rebate for makers) / per million notional (FX).",
+      "venues": [
+        {
+          "venue": "XV1",
+          "venue_id": 1,
+          "asset_class": "EQUITY",
+          "taker_fee_per_share": 0.003,
+          "maker_rebate_per_share": 0.002,
+          "latency": {
+            "mean_ns": 150000,
+            "jitter_ns": 50000
+          },
+          "supports": [
+            "MBO",
+            "AUCTION",
+            "HALT",
+            "SNAPSHOT"
+          ]
+        },
+        {
+          "venue": "XV2",
+          "venue_id": 2,
+          "asset_class": "EQUITY",
+          "taker_fee_per_share": 0.0028,
+          "maker_rebate_per_share": 0.0015,
+          "latency": {
+            "mean_ns": 220000,
+            "jitter_ns": 80000
+          },
+          "supports": [
+            "MBO",
+            "AUCTION",
+            "HALT",
+            "SNAPSHOT"
+          ]
+        },
+        {
+          "venue": "LP1",
+          "venue_id": 10,
+          "asset_class": "FX",
+          "commission_per_million": 4.0,
+          "latency": {
+            "mean_ns": 300000,
+            "jitter_ns": 100000
+          },
+          "supports": [
+            "QUOTE",
+            "TRADE",
+            "SNAPSHOT"
+          ]
+        },
+        {
+          "venue": "LP2",
+          "venue_id": 11,
+          "asset_class": "FX",
+          "commission_per_million": 6.0,
+          "latency": {
+            "mean_ns": 500000,
+            "jitter_ns": 150000
+          },
+          "supports": [
+            "QUOTE",
+            "TRADE",
+            "SNAPSHOT"
+          ]
+        },
+        {
+          "venue": "PRI",
+          "venue_id": 12,
+          "asset_class": "FX",
+          "commission_per_million": 2.5,
+          "latency": {
+            "mean_ns": 200000,
+            "jitter_ns": 60000
+          },
+          "supports": [
+            "QUOTE",
+            "TRADE",
+            "SNAPSHOT"
+          ]
+        }
+      ]
+    }

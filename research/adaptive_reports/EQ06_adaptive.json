@@ -1,0 +1,172 @@
+{
+  "alpha_id": "EQ06",
+  "deploy_start": 1787587200000000000,
+  "horizon": "10s",
+  "ic_baseline": {
+    "alpha_id": "EQ06",
+    "baseline_kind": "oos",
+    "bucket_ns": 300000000000,
+    "feature_version": "585dd7b92b738f9da7df863dba1ac049ff10b75b60a8559baac1e49b6f3062ac",
+    "horizon": "10s",
+    "ic_mean": 0.013151870449997077,
+    "ic_std": 0.06557490133482763,
+    "kind": "ic",
+    "n_buckets_baseline": 10,
+    "name": "run_eq06_ic",
+    "source": "warmup window [1787578200000000000, 1787587200000000000) of the bundled feature frames, universe [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]; OOS tail [1787584200000000000, 1787587200000000000) of the warmup, model fitted on its first 67%",
+    "x-version": 2
+  },
+  "n_blocks": 112,
+  "policies": {
+    "drift_triggered": {
+      "deployed_ic": 0.03483899941496695,
+      "drift_event_count": 0,
+      "final_state": "ACTIVE",
+      "gross_pnl": 12.000000000000455,
+      "ic_baseline_kind": "oos",
+      "ic_baseline_rows": 6917,
+      "lifecycle_transitions": [],
+      "n_evals": 112,
+      "n_ic_evals": 46,
+      "n_informative_evals": 42,
+      "net_pnl": -501.6461985626229,
+      "policy": {
+        "ic_z_threshold": -2.0,
+        "min_refit_gap_ns": 3600000000000,
+        "policy": "drift_triggered",
+        "psi_threshold": 0.25
+      },
+      "refit_count": 1,
+      "refit_events": [
+        {
+          "block": 0,
+          "n_train": 21215,
+          "reasons": [
+            "initial deployment fit"
+          ],
+          "ts": 1787587200000000000
+        }
+      ],
+      "rolling_ic_mean": 0.034593058577056406,
+      "rolling_ic_std": 0.017688030340480575,
+      "total_costs": 513.6461985626294,
+      "trade_count": 29
+    },
+    "scheduled_daily": {
+      "deployed_ic": 0.0336848793081302,
+      "drift_event_count": 0,
+      "final_state": "ACTIVE",
+      "gross_pnl": 31.500000000005457,
+      "ic_baseline_kind": "oos",
+      "ic_baseline_rows": 6917,
+      "lifecycle_transitions": [],
+      "n_evals": 112,
+      "n_ic_evals": 46,
+      "n_informative_evals": 42,
+      "net_pnl": -1177.908638045512,
+      "policy": {
+        "period_ns": 86400000000000,
+        "policy": "scheduled"
+      },
+      "refit_count": 2,
+      "refit_events": [
+        {
+          "block": 0,
+          "n_train": 21215,
+          "reasons": [
+            "initial deployment fit"
+          ],
+          "ts": 1787587200000000000
+        },
+        {
+          "block": 32,
+          "n_train": 56702,
+          "reasons": [
+            "scheduled: period boundary crossed (1787587200000000000 -> 1787616000000000000, period 86400000000000)"
+          ],
+          "ts": 1787616000000000000
+        }
+      ],
+      "rolling_ic_mean": 0.034594119226911454,
+      "rolling_ic_std": 0.017687499858966674,
+      "total_costs": 1209.4086380454069,
+      "trade_count": 78
+    },
+    "scheduled_weekly": {
+      "deployed_ic": 0.03483899941496695,
+      "drift_event_count": 0,
+      "final_state": "ACTIVE",
+      "gross_pnl": 12.000000000000455,
+      "ic_baseline_kind": "oos",
+      "ic_baseline_rows": 6917,
+      "lifecycle_transitions": [],
+      "n_evals": 112,
+      "n_ic_evals": 46,
+      "n_informative_evals": 42,
+      "net_pnl": -501.6461985626229,
+      "policy": {
+        "period_ns": 604800000000000,
+        "policy": "scheduled"
+      },
+      "refit_count": 1,
+      "refit_events": [
+        {
+          "block": 0,
+          "n_train": 21215,
+          "reasons": [
+            "initial deployment fit"
+          ],
+          "ts": 1787587200000000000
+        }
+      ],
+      "rolling_ic_mean": 0.034593058577056406,
+      "rolling_ic_std": 0.017688030340480575,
+      "total_costs": 513.6461985626294,
+      "trade_count": 29
+    },
+    "static": {
+      "deployed_ic": 0.03483899941496695,
+      "drift_event_count": 0,
+      "final_state": "ACTIVE",
+      "gross_pnl": 12.000000000000455,
+      "ic_baseline_kind": "oos",
+      "ic_baseline_rows": 6917,
+      "lifecycle_transitions": [],
+      "n_evals": 112,
+      "n_ic_evals": 46,
+      "n_informative_evals": 42,
+      "net_pnl": -501.6461985626229,
+      "policy": {
+        "policy": "static"
+      },
+      "refit_count": 1,
+      "refit_events": [
+        {
+          "block": 0,
+          "n_train": 21215,
+          "reasons": [
+            "initial deployment fit"
+          ],
+          "ts": 1787587200000000000
+        }
+      ],
+      "rolling_ic_mean": 0.034593058577056406,
+      "rolling_ic_std": 0.017688030340480575,
+      "total_costs": 513.6461985626294,
+      "trade_count": 29
+    }
+  },
+  "universe": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+  ]
+}

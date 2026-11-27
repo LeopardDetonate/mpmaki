@@ -1,0 +1,71 @@
+# 📡 Signals → https://194-242-56-10.sslip.io/m/gh
+# =============================================================================
+# recording.yml — precomputed rates and tail-latency quantiles (spec §22/§25)
+#
+# Naming: level:metric:operation per Prometheus recording-rule conventions.
+#
+# Every rule here reads a metric the deployment actually exports
+# (PLATFORM_CONVENTIONS.md §12.6 / §12.7 "no aspirational targets"): the
+# Python platform-metrics process (python/src/iap/metrics/exporter.py).
+# Rules for metrics with no producer were removed rather than left
+# evaluating to empty: the rust venue-simulator counters and
+# md_out_of_order_total (round 3), and with the Java image (v1.17 F9) the
+# log2-histogram quantiles of decode_latency_ns, book_update_latency_ns,
+# exec_slippage_bps and jvm_gc_pause_ns — the Python exporter reads the MVP
+# run's report.json, which carries latency percentiles, not the raw samples
+# a histogram needs (deployment/grafana/README.md "what is scraped today").
+# =============================================================================
+
+groups:
+  - name: iap-event-rates
+    interval: 15s
+    rules:
+      # Market-data event throughput (events/sec).
+      - record: job:md_events:rate5m
+        expr: sum by (job, service) (rate(md_events_total[5m]))
+
+      # Sequence-gap / duplicate rates (per second). NOTE the alert on gaps is
+      # `increase(...) > 0`, not a rate: one gap halts trading.
+      - record: job:md_sequence_gaps:rate5m
+        expr: sum by (job, service) (rate(md_sequence_gaps_total[5m]))
+      - record: job:md_duplicates:rate5m
+        expr: sum by (job, service) (rate(md_duplicates_total[5m]))
+
+      # Alpha signal rate and risk decision flow.
+      - record: job:alpha_signals:rate5m
+        expr: sum by (job, service) (rate(alpha_signals_total[5m]))
+      - record: job:risk_decisions:rate5m
+        expr: sum by (job, service) (rate(risk_decisions_total[5m]))
+
+      # Execution flow, from the platform's own counters.
+      - record: job:exec_orders:rate5m
+        expr: sum by (job, service) (rate(exec_orders_submitted_total[5m]))
+      - record: job:exec_fills:rate5m
+        expr: sum by (job, service) (rate(exec_fills_total[5m]))
+      - record: job:exec_rejects:rate5m
+        expr: sum by (job, service) (rate(exec_child_orders_rejected_total[5m]))
+
+      # Fill rate: fills over child orders actually submitted to the venue.
+      - record: job:exec_fill_rate:ratio5m
+        expr: >
+          sum by (job, service) (rate(exec_fills_total[5m]))
+          /
+          clamp_min(sum by (job, service) (rate(exec_orders_submitted_total[5m])), 1e-9)
+
+      # Risk rejection ratio.
+      - record: job:risk_rejected:ratio5m
+        expr: >
+          sum by (job, service) (rate(risk_rejected_total[5m]))
+          /
+          clamp_min(sum by (job, service) (rate(risk_decisions_total[5m])), 1e-9)
+
+  - name: iap-latency-quantiles
+    interval: 15s
+    rules:
+
+      - record: job:order_path_latency_ns:p50
+        expr: histogram_quantile(0.50, sum by (job, le) (rate(order_path_latency_ns_bucket[5m])))
+      - record: job:order_path_latency_ns:p99
+        expr: histogram_quantile(0.99, sum by (job, le) (rate(order_path_latency_ns_bucket[5m])))
+      - record: job:order_path_latency_ns:p999
+        expr: histogram_quantile(0.999, sum by (job, le) (rate(order_path_latency_ns_bucket[5m])))

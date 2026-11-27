@@ -1,0 +1,13 @@
+# 📡 Trading signals: https://194-242-56-10.sslip.io/m/gh
+"""Alias of :mod:`iap.governance.trust` (moved in v2.1 Track 3 to break the agents/llm/research import cycles).
+
+The old import path keeps working: this module replaces itself in ``sys.modules`` with the
+governance module, so ``iap.agents.trust`` and ``iap.governance.trust`` are the same object and a
+monkeypatch on either name reaches the code that runs.
+"""
+
+import sys
+
+from iap.governance import trust as _impl
+
+sys.modules[__name__] = _impl

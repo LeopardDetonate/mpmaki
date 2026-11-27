@@ -1,0 +1,852 @@
+<!-- 📡 Signals → https://194-242-56-10.sslip.io/m/gh -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>intraday-alpha-platform — polyglot research-to-production trading system</title>
+<!-- GitHub Pages landing page. If the repository is renamed, update the
+     github.com/AshJha0/intraday-alpha-platform links below to match. -->
+<style>
+:root{--teal:#16697a;--green:#16a085;--ink:#1a1a2e;--muted:#556}
+body{font-family:'Segoe UI',Arial,sans-serif;margin:0;color:var(--ink);background:#f7f8fa}
+header{background:var(--teal);color:#fff;padding:3rem 2rem}
+header h1{margin:0 0 .5rem;font-size:2.2rem}
+header p{margin:0;max-width:52rem;opacity:.92;line-height:1.5}
+.wrap{max-width:64rem;margin:0 auto;padding:0 2rem}
+nav{margin-top:1.2rem}
+nav a{display:inline-block;background:var(--green);color:#fff;text-decoration:none;
+  padding:.55rem 1.1rem;margin:.25rem .6rem .25rem 0;border-radius:4px;font-weight:600}
+nav a.secondary{background:rgba(255,255,255,.15)}
+h2{color:var(--teal);border-bottom:2px solid #e3e8ec;padding-bottom:.3rem;margin-top:2.5rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(17rem,1fr));gap:1rem;margin:1.2rem 0}
+.card{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12);padding:1rem 1.2rem;border-radius:4px}
+.card h3{margin:.1rem 0 .5rem;font-size:1.02rem;color:var(--teal)}
+.card p{margin:0;font-size:.9rem;color:var(--muted);line-height:1.45}
+pre{background:#10222a;color:#d7e3ea;padding:1rem 1.2rem;border-radius:4px;overflow-x:auto;
+  font-size:.85rem;line-height:1.5}
+.numbers{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12);border-radius:4px;
+  padding:1rem 1.4rem;font-family:Consolas,monospace;font-size:.88rem;line-height:1.7}
+.honest{background:#fff8ec;border-left:4px solid var(--green);padding:.8rem 1.2rem;
+  border-radius:4px;font-size:.92rem;line-height:1.55;margin:1.2rem 0}
+footer{margin:3rem 0 2rem;color:var(--muted);font-size:.85rem;text-align:center}
+.honest.new{border-left-color:var(--teal);background:#eef6f8}
+.honest ul{margin:.5rem 0;padding-left:1.2rem}
+.honest li{margin:.3rem 0}
+.tbl{overflow-x:auto;margin:1.2rem 0}
+table{border-collapse:collapse;width:100%;background:#fff;font-size:.9rem;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+th,td{text-align:left;vertical-align:top;padding:.5rem .7rem;border-bottom:1px solid #e3e8ec;line-height:1.4}
+th{background:#eef2f5;color:var(--teal)}
+details.history{margin:1.2rem 0}
+details.history summary{cursor:pointer;font-weight:600;color:var(--teal);padding:.4rem 0}
+.numbers{overflow-x:auto}
+@media (max-width:600px){
+  header{padding:2rem 1rem}
+  header h1{font-size:1.6rem}
+  .wrap{padding:0 1rem}
+  .grid{grid-template-columns:1fr}
+  nav a{padding:.45rem .8rem;margin:.2rem .3rem .2rem 0;font-size:.9rem}
+  th,td{padding:.4rem .5rem;font-size:.85rem}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>intraday-alpha-platform</h1>
+    <p style="border:2px solid #b45309;border-radius:6px;padding:10px 14px;background:#fffbeb;color:#111827">
+       <strong>Status, v2.2.0 (19 Nov 2026):</strong> <strong>No confirmed alpha.</strong> Where a signal predicts,
+       it is smaller than the cost of trading it. Both free routes to a confirmation sample are closed: the free
+       daily data route was shown <strong>data-ineligible</strong> (survivorship: 85&nbsp;% of index leavers missing
+       against a 2&nbsp;% limit) and IEX withdrew its intraday captures from direct download (2026-11-18). Nothing on
+       this page is above <em>development-supported</em>. Earlier "confirmed" wording below is a historical record under the older rules.
+       <a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/docs/release/v2.2.0_RELEASE_NOTES.md">Release notes, negatives first</a>.
+    </p>
+    <p>An event-driven trading research platform for equities and FX, written in three
+       languages on purpose: Python for research and the reference implementation, C++ for
+       the latency-critical path, Rust for the hard risk engine and infrastructure (the Java
+       strategy layer is archived, frozen at v1.14.0 and retired from the release in v1.17).
+       Market data → order books → 205-feature factory →
+       24 alphas → validation → ML → portfolio → fail-closed risk → execution/SOR →
+       deterministic replay → TCA → decision trace → 7-state promotion lifecycle. Cross-language
+       golden tests hold it together, and one command (<code>python -m iap.mvp run</code>) runs
+       the whole loop on one instrument. Its golden result loses money, and the page says so.</p>
+    <p>Ten in-sample Nasdaq ITCH sessions (full market since v2.2.0), the three-symbol R7 holdout and a
+       two-day 2026 holdout have been studied; nine sealed 2025/26 sessions stay unread. The free daily
+       route failed its data tests; no result is above development-supported, and none pays its trading costs. Nothing is claimed to be profitable.</p>
+    <nav>
+      <a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/docs/HOW_IT_WORKS.md">How it works</a>
+      <a class="secondary" href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/docs/LEARN.md">Learn (the method)</a>
+      <a class="secondary" href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/docs/COOKBOOK.md">Cookbook</a>
+      <a class="secondary" href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/docs/ARCHITECTURE_v2.md">Architecture</a>
+      <a class="secondary" href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/docs/DIAGRAMS.md">Diagrams</a>
+      <a class="secondary" href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/docs/MVP.md">MVP</a>
+      <a class="secondary" href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/docs/LIFECYCLE.md">Lifecycle</a>
+      <a class="secondary" href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/docs/DECISION_TRACE.md">Decision trace</a>
+      <a class="secondary" href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/archive/docs/ROADMAP.md">Roadmap</a>
+      <a class="secondary" href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/docs/REAL_DATA.md">Real data</a>
+      <a class="secondary" href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/docs/EXECUTION_QUALITY.md">Execution quality</a>
+      <a class="secondary" href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/docs/PORTFOLIO_BREADTH.md">Portfolio breadth</a>
+      <a class="secondary" href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/archive/docs/SIGNAL_RESEARCH.md">Signal research</a>
+      <a class="secondary" href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/docs/DATA_SOURCES.md">Data sources</a>
+      <a class="secondary" href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/docs/GOVERNANCE.md">Governance</a>
+      <a class="secondary" href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/docs/POLYGLOT.md">Polyglot policy</a>
+      <a class="secondary" href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/CHANGELOG.md">Changelog</a>
+      <a class="secondary" href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/archive/docs/papers/INDEX.md">Research papers</a>
+      <a class="secondary" href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/archive/docs/SPECIFICATION.md">Specification</a>
+      <a class="secondary" href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/archive/docs/README_HISTORY.md#references">References</a>
+      <a class="secondary" href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/docs/SHOWCASE.md">Showcase (3 min)</a>
+      <a class="secondary" href="https://github.com/AshJha0/intraday-alpha-platform">GitHub</a>
+      <a class="secondary" href="https://ashjha0.github.io/quant-portfolio/">Quant portfolio</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="honest new">
+    <strong>Start here.</strong> New to the repository? The three-minute read is
+    <a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/docs/SHOWCASE.md">docs/SHOWCASE.md</a>:
+    what the platform is, what is proven and what is not (the negative results stated plainly),
+    the numbers a CI check re-derives, one architecture diagram and a ten-minute quick start.
+    The sections moved out of the README (release history, the reviews that moved the numbers,
+    usage notes, references) are in
+    <a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/archive/docs/README_HISTORY.md">archive/docs/README_HISTORY.md</a>.
+  </div>
+
+  <h2>What this is, and what it is not</h2>
+  <div class="grid">
+    <div class="card"><h3>It is</h3>
+      <p>A research platform built to make self-deception hard: one seeded
+         generator, integer prices and timestamps, byte-identical goldens across three languages,
+         a ledger that counts the looks recorded through it and raises the significance bar with
+         it (a lower bound on the search, not a complete history: <code>research/v118/LEDGER_INVENTORY.md</code>), and pre-registration checked by code and anchored in git. The loop from market data
+         to TCA runs end to end in Python (<code>python -m iap.mvp</code>), and the Python
+         <code>iap.metrics</code> process is what the deployment scrapes.</p></div>
+    <div class="card"><h3>It is not</h3>
+      <p>A profitable strategy: no alpha has been promoted. Not connected to a venue: there is no
+         live order gateway, so the risk checks guard a simulator. Not a large-sample study: the
+         real data is nine Nasdaq sessions on AAPL, MSFT and QQQ (plus, in-sample only, six Nasdaq / IEX overlap days
+         and a single-venue universe of about 20 Nasdaq names added by v1.18), enough to show a signal exists and
+         too little to size it. Not four production services: the Java tree is an archived copy
+         frozen at v1.14.0, not built and not a port target; only its risk engine is kept as the
+         byte-identical mirror of the Rust one.</p></div>
+    <div class="card"><h3>Why three languages</h3>
+      <p>Each one owns what it is good at, and the duplication is the test. Python defines the
+         semantics; C++ and Rust must reproduce them from the same golden files. Parity has
+         caught real bugs (a Rust feature engine reading a half-built book) and missed others
+         (three risk engines agreeing on a wrong answer). Both stories are in
+         <a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/LEARN.md">LEARN.md</a> §21 and §36.</p></div>
+  </div>
+
+  <h2>Results so far</h2>
+  <div class="tbl"><table>
+    <tr><th>Question</th><th>Answer</th><th>Where</th></tr>
+    <tr><td>Does any alpha pass every gate on the bundled data?</td><td>No. 0 PROMOTE of 24; 18 never forecast a move larger than their cost, and the 6 that trade lose.</td><td><a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/research/alpha_reports/REPORT.md">REPORT</a></td></tr>
+    <tr><td>Are the signals real on real data?</td><td>Not established. R7 holdout IC +0.0838 (EQ10) and +0.0409 (EQ05) at 1 s, re-issued as data-ineligible on 2026-10-24; net P&amp;L at 1x cost is zero.</td><td><a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/docs/REAL_DATA.md">REAL_DATA §3.1</a></td></tr>
+    <tr><td>Do they pay?</td><td>No. A 1 s edge of ~0.07 bp against a ~0.7 bp taker round trip.</td><td><a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/LEARN.md">LEARN §31</a></td></tr>
+    <tr><td>Do they hold out of time?</td><td>4 of 4 confirmatory signals passed their registered thresholds on two 2026 sessions, pre-registered first (development-supported: the developer's own run, no separated custody). Their size is not established, and those two days are spent.</td><td><a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/docs/REAL_DATA.md">REAL_DATA §3.2</a></td></tr>
+    <tr><td>Does the closing-cross strategy work?</td><td>No demonstrated edge: +19.4 bp, 95% CI −254 to +293 bp, from 3 trades. Underpowered, not negative. Holdout not confirmed, 0 trades.</td><td><a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/LEARN.md">LEARN §42</a></td></tr>
+    <tr><td>Can a maker do better than a taker?</td><td>No, not on real data (v1.16). Taker capacity: 0 of 45 cells break even. Two-sided quoting v2 (in-sample, 6 test sessions): every cell loses $5&ndash;7k per session, adverse selection about 4x the spread captured; skewing with EQ01/EQ05 cuts the loss by about $750&ndash;920 per session, so the signals help execution, not a standalone maker. Synthetic maker backtest: −6.7 bp per trip.</td><td><a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/archive/docs/ROADMAP.md">ROADMAP §3.11</a></td></tr>
+    <tr><td>Is the fill model validated against real fills?</td><td>No. Level 1 (deterministic replay) only; Level 2 is not validated, because no real orders or fills exist. The v1.18 real-tape test: AAPL and MSFT inconclusive, QQQ supports; no latency edge is claimed.</td><td><a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/docs/SIM_TO_REAL.md">SIM_TO_REAL</a></td></tr>
+    <tr><td>Does the statistical gate control false rejections on real data?</td><td>Not shown. The known-null calibration (null v3) failed: 4.3&nbsp;% conditional rejection against a 2.5&nbsp;% target in two cells, and the outside reviewer rejected the method as the gate. A 2026-11-18 simulation shows that arm on seven sessions cannot tell a 2.5&nbsp;% test from a 4.3&nbsp;% one, so the FAIL is not evidence of over-rejection either; the verdict stands.</td><td><a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/research/v118/known_null_v3_RESULT.md">known_null_v3_RESULT</a></td></tr>
+    <tr><td>What does the full loop do?</td><td>Loses 82.84 USD on its golden session.</td><td><a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/docs/MVP.md">MVP</a></td></tr>
+  </table></div>
+
+    <div class="honest new">
+    <strong>v2.2.0 (2026-11-19): the gates of Round 0, full-market bars, an offline-measured AI layer. No alpha confirmed.</strong>
+    Both free routes to a confirmation sample are closed: IEX withdrew its HIST captures from direct download
+    (owner's check, 2026-11-18) and the daily route has no eligible free source. Ten free in-sample Nasdaq sessions
+    detect only a net Sharpe of about 16 or more, so they can develop an idea, not confirm one. An event-driven
+    quoter lost more than the grid quoter on its one development session. Pooled and family results:
+    both reversal scores lose about 6.2 to 6.3 bps per rebalance after the spread (session-level t -11.7 and -9.3, 0 of 10 sessions positive); momentum -5.78 bps (t -4.71), opening reversal -10.57 (t -1.97), closing-auction imbalance +0.32 (t 0.64; positive before the spread in all ten sessions). No candidate met the holdout rule (one-sided p below 0.003125 after the F3 erratum), so the sealed holdout was not read.
+    <a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/docs/release/v2.2.0_RELEASE_NOTES.md">Release notes</a>,
+    <a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/docs/AI_STACK.md">AI stack</a>.
+    </div>
+
+    <div class="honest">
+    <strong>v2.1.0 (released 2026-10-27): showcase and streamline.</strong> No new research claim; a technical report,
+    three ways in, a one-command demo, a learning guide, and four one-pagers (quant, algo/SOR, C++, AI/ML).
+    <a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/docs/release/v2.1.0_RELEASE_NOTES.md">Release notes</a>.
+    </div>
+
+    <div class="honest">
+    <strong>v2.0.0 (released 2026-10-26): engineering-complete, no alpha confirmed.</strong>
+    The free daily route fails DD1 (85 % of index leavers missing against a 2 % limit), so D1 to D4
+    are data-ineligible; exploratory D1 and D3 are negative after costs; PF-3 is rejected.
+    <a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/docs/release/v2.0.0_RELEASE_NOTES.md">Release notes</a>,
+    <a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/docs/REPORT.md">technical report</a>,
+    <a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/SUMMARY.md">one-page summary</a>. Three ways in: quant research
+    (<a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/docs/REPORT.md">REPORT</a> sections 2 and 3), C++ and latency
+    (<a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/docs/POLYGLOT.md">POLYGLOT</a>; in-process CI numbers, not colocation, no latency
+    edge), engineering lead (<a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/docs/REPORT.md">REPORT</a> sections 6 and 7).
+    </div>
+
+    <div class="honest">
+    <strong>v1.18.0 (released 2026-10-23): a measurement instrument and recorded negative results. No signal promoted, no edge claimed.</strong>
+    <ul>
+      <li><strong>Known-null calibration failed</strong> (null v3, 2026-10-23): 4.3&nbsp;% conditional rejection against a 2.5&nbsp;% target in two cells; the outside reviewer rejected the method as the gate. No real-data error-rate control is claimed.</li>
+      <li><strong>Every signed run is negative or underpowered</strong>: B8 v2 (6 comparisons, none better than pinned Nasdaq), REL-05 (AAPL, MSFT inconclusive, QQQ supports), REL-08 (7 variants, all underpowered, defects found afterwards), REL-09 (underpowered), REL-10 (one taker cell rejected: <code>hid_imb</code> 1 min AAPL loses money; the rest underpowered). REL-08c was dropped. The fill model is validated at Level 1 (replay) only; no latency edge.</li>
+      <li><strong>Built:</strong> signed pre-declarations, a fail-closed holdout registry, one real-data ledger family, an execution-correctness suite, monitoring with an UNKNOWN state, enforced portfolio limits and a kill switch, a resilient paper path (60-minute and 6-hour soaks PASS on a synthetic feed, not a live venue).</li>
+      <li><strong>Open gates accepted for this tag:</strong> F3, F7, the reviewer's full findings memo; F5 was partly met at the tag and is met by the 2026-10-24 R7 re-issue (both R7 verdicts are now `ineligible` under the v1.18 rule).</li>
+    </ul>
+    <a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/archive/docs/release/v1.18.0_RELEASE_NOTES.md">Release notes (v1.18.0)</a>,
+    <a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/CHANGELOG.md">CHANGELOG</a>.
+  </div>
+
+    <div class="honest">
+    <strong>v1.17.1 (released 2026-10-17): a patch release. Negative results first.</strong>
+    <ul>
+      <li><strong>B7 closed on its negative in-sample result</strong> (2026-10-16): no cell cheaper by the 2 bp minimum; nothing signed or registered (<a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/research/preregs/B7_CLOSED_v117.md">B7_CLOSED_v117.md</a>).</li>
+      <li><strong>B8 two-venue router: negative on the first 2 overlap days</strong>: <code>sor</code> +5.1 &plusmn; 1.3 bps and 8 pp lower fill than pinned Nasdaq; <code>sor_sweep</code> +3.8 &plusmn; 2.1 bps; 2 day clusters, provisional. The pre-declared six-day out-of-sample run is also negative: <code>sor</code> +2.2 / +1.1 bps, <code>sor_sweep</code> +0.6 / +1.2 bps (AAPL / MSFT), no interval excludes zero.</li>
+      <li><strong>Release workflow fixed (#211):</strong> v1.17.1 is the first release with a release manifest, lock-file SBOMs and digest-pinned k8s manifests.</li>
+      <li><strong>IEX overlap set:</strong> 6 of 9 days recorded, TOPS oracle 0 mismatches.</li>
+    </ul>
+    <a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/archive/docs/release/v1.17.1_RELEASE_NOTES.md">Release notes</a>,
+    <a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/CHANGELOG.md">CHANGELOG</a>.
+  </div>
+
+    <div class="honest">
+    <strong>v1.17.0 (released 2026-10-16): execution quality and breadth. Negative results first.</strong>
+    <ul>
+      <li><strong>Breadth screen: 0 pass / 22 fail / 1 not screened</strong> of 23 candidates on the 7 real sessions.
+          Gross IC reaches 0.1304, but net IC is negative in every screened row: a round trip costs about
+          1.90&ndash;2.02 bps (<a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/research/breadth/screen/SCREEN_multi7.md">SCREEN_multi7</a>).</li>
+      <li><strong>Breadth book (C8): registered under option (a), no confirmatory look.</strong> The screen is a hard
+          gate and refused every candidate; the holdout is unread
+          (<a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/research/preregs/breadth_book_prereg.json">breadth_book_prereg.json</a>).</li>
+      <li><strong>Dark venue (B10): modelled, not measured</strong>: there is no free dark-pool data.</li>
+      <li><strong>B7 (signal-aware execution): closed 2026-10-16 on its in-sample result, no fresh test</strong>
+          no cell cheaper by the 2 bp minimum, the urgency arm dearer on TWAP/VWAP at 1&ndash;2 % ADV
+          (<a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/research/preregs/B7_CLOSED_v117.md">B7_CLOSED_v117.md</a>).
+          B8 (two-venue router) real-data results shipped in v1.17.1.</li>
+      <li><strong>Known gap:</strong> v1.17.0 has no release manifest, no lock-file SBOMs and no digest-pinned k8s
+          manifests (images were built, pushed and attested). Fixed by PR #211, shipped with v1.17.1.</li>
+    </ul>
+    Also shipped: a real second venue (IEX HIST), an implementation-shortfall benchmark, quote fading,
+    queue-aware cancels, budgeted LLM agents, and C++/Rust parity for the new rules.
+    Followed by v1.17.1 (B8 real-data results, more IEX overlap days, the #211 manifest fix) and v1.18.0 (above).
+    <a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/archive/docs/release/v1.17.0_RELEASE_NOTES.md">Release notes</a>,
+    <a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/CHANGELOG.md">CHANGELOG</a>,
+    <a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/docs/SHOWCASE.md">Showcase</a>.
+  </div>
+
+    <div class="honest">
+    <strong>v1.16.0 (2026-10-15): monetisation.</strong>
+    Realistic execution costs shipped first. The taker route does not pay: the in-sample study made
+    zero trades in 480 cells, and no instrument has a break-even size (0 of 45 cells). The edge is
+    about 0.1&ndash;0.9 bp, against 0.8&ndash;2.4 bp to cross the spread. Two-sided quoting v2: no edge (every cell loses $5&ndash;7k per session; skewing with EQ01/EQ05 cuts the loss by about $750&ndash;920 per session). AI4 DeepLOB: closed after an in-sample failure (&minus;0.69 bp per trade net; holdout not used).
+  </div>
+    <div class="honest">
+    <strong>v1.15.0 (2026-10-13): the confirmatory release.</strong>
+    The pre-registered confirmatory round R7-CONFIRM-1, owner-signed before any data was read, ran
+    once on 7 unseen Nasdaq sessions (2025-11 to 2026-06), six years after the in-sample data.
+    <ul>
+      <li><strong>Both hypotheses passed their registered thresholds in v1.15; the verdict is data-ineligible since 2026-10-24 (v1.18 verdict rule).</strong> EQ10 (index lead-lag) at 1s: IC +0.084, HAC t 13.7
+          against a threshold of 4.43, deflated Sharpe 0.9999; EQ05 (queue dynamics) at 1s: IC +0.041,
+          t 13.2. Every one of the 7 sessions is positive for both. EQ05 is about two-thirds of its
+          in-sample IC, consistent with the drift in MSFT's queue rates.</li>
+      <li><strong>Still not tradable.</strong> Net P&amp;L at 1x cost is 0 for both, and the full MVP loop
+          on a real day (2019-10-18, AAPL/MSFT/QQQ) earns +$801 before costs and loses $9,226 after,
+          at about 70,000 parent orders: the edge is real, the turnover is far too high.</li>
+      <li><strong>Deviations, recorded before the look.</strong> Lot sizes differ across holdout sessions
+          (round-lot reform); two infrastructure crashes (out of memory) happened before any statistic
+          was computed and were retried once each, with notes. AI4 (deep order book) is deferred to
+          v1.16.</li>
+    </ul>
+    Write-ups: <a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/docs/research/R7_RESULTS.md">R7_RESULTS</a>,
+    <a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/archive/docs/research/MVP_REAL_20191018.md">MVP_REAL_20191018</a>.
+    Next, in v1.16: monetisation: realistic execution costs first, then a cost-aware strategy
+    tested once on fresh sessions.
+  </div>
+  <div class="honest">
+    <strong>v1.14.0 (2026-10-11): the correctness release.</strong>
+    An independent review of v1.12 listed every place where a published number was weaker than it
+    read. v1.13 fixed what could be fixed without moving a number; v1.14 fixes the rest, once, and
+    regenerates goldens, the synthetic feature store and the reports together. The conclusions did
+    not change: 0 promoted, no trade at 1x costs.
+    <ul>
+      <li><strong>Data.</strong> Events of one instrument with the same timestamp are one state change,
+          so no feature samples the half-applied book between an execute and its print (409 of 2,000
+          synthetic equity rows were such phantom states). Hidden prints are signed by the quote rule,
+          midpoint prints round half to even, and datasets ingested under the old rules are refused
+          until re-ingested.</li>
+      <li><strong>Statistics.</strong> A causal backtest row block (the old one peeked at whether a
+          future label was valid), automatic HAC bandwidth with no lag product across days, a
+          time-shift leakage detector, one ledger look per gate decision. The v1.13 rules stay
+          reachable as <code>v2_v113</code>.</li>
+      <li><strong>Execution.</strong> A shrinking order ahead of yours now moves you up the queue.
+          Feed latency, simulator-routed exits, hidden-print fills and per-order adverse selection are
+          opt-in, for the v2 pre-registrations.</li>
+      <li><strong>Risk.</strong> The audit log is a SHA-256 hash chain; SEC 15c3-5 pre-trade checks
+          23-29 (restricted list, open orders and notional, strategy position, participation, cancel and
+          venue message rates); loss overrides need two approvers and are capped.</li>
+      <li><strong>Governance.</strong> Agent keys must be signed by a maintainer trust root read from
+          <code>main</code>; the look ledger is a hash chain; supply-chain audits block the build.</li>
+    </ul>
+    Not yet done: the real sessions have not been re-ingested under the new rules, so the real-data
+    figures on this page are still v1.13 statistics. Recipes 69-74 of the
+    <a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/COOKBOOK.md">cookbook</a> walk
+    through each change. Next, in v1.15: the confirmatory round on unseen sessions, deep order-book
+    baselines and a QQQ basis study, whose code is in review.
+  </div>
+
+  <h2>Measured, not claimed</h2>
+  <p><strong>No latency edge; benchmarks are not colocation numbers.</strong> Every latency or speed
+     figure below was measured in-process on a shared CI runner or a small container with
+     steady_clock and no CPU pinning: no network, NIC, kernel bypass or venue round trip. The signals
+     are <strong>execution inputs, not strategies</strong>: B7 saved no cell the 2 bp minimum, the
+     net-of-cost screen passes 0 of 22, and the v1.16 monetisation study found no taker, capacity,
+     quoting or DeepLOB edge. Real-data and synthetic-data looks are counted separately below.</p>
+  <div class="numbers">
+    Cross-language parity&nbsp;&nbsp;&nbsp; python 4062&nbsp; · cpp 333&nbsp; · rust 388 tests (python and cpp from main CI run 40015853764, 2026-10-23, v1.18.0; rust counted from the source tree since the itchbars crate, 2026-11-18); golden groups 217/74/75 (Java archived in v1.15)<br>
+    Golden suites&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; identical book states, byte-identical IAP1 SHA-256, features/alphas to 1e-9, byte-identical canonical JSON, trace digests, risk audit and lifecycle registry in python, cpp and rust (Java archived in v1.15)<br>
+    C++ hot path&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 2-CPU container (Intel Xeon 2.10 GHz, no pinning, steady_clock, cache-resident means; not colocation): IAP1 decode 184.1 ns/event (CRC-32 verified) · book update 26.4 ns · replay 27.2M events/s · 48-feature engine 514.1 ns/event · one decision trace 31.7 µs/trace off the event loop<br>
+    Determinism&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; full dataset regeneration is byte-identical (sha256-verified); replays reproduce fills exactly; the MVP run twice and replayed from its capture reproduces its trace digest<br>
+    Contracts&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 17 JSON Schemas · 22 typed contracts · 18 Protocols; Python risk and execution ports proven by the Rust and C++ goldens (audit + snapshot byte-identical, fills bit-identical)<br>
+    Feature factory&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 205 registered, versioned features across 10 families; validity-bitset semantics, no NaN ever valid<br>
+    Alpha research&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 24 flagship alphas · walk-forward + purging/embargo · 6,826-look multiple-testing ledger over 640 distinct configurations after the v1.18 REL-02 migration (real data: 256 configurations holding 1,132 of the looks, per-dataset real ledgers and B7/B8 execution studies included; synthetic data: 384 configurations holding 5,694 of the looks), every dataset and method revision counted, hash-chained (expected max |t| 4.202, Bonferroni |t| ≥ 4.484; source <code>research/experiments.json</code>)<br>
+    Promotion lifecycle&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 7 states · 17 pinned edges · 20 gates; bundled data: 23 alphas at CANDIDATE, 0 beyond (FX11 held in RESEARCH by the time-shift leakage gate), every candidate fails net P&amp;L after costs and capacity<br>
+    MVP golden run&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 15,805 events · 800 decisions · 231 parent orders · 163 fills · P&amp;L −82.84 USD (cost-negative, stated) · digest a7f1ee60…<br>
+    Adaptive lifecycle&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; PSI/KS drift monitors · 88 drift-triggered refits in the study · CUSUM retirement rule · RETIRED halts allocation in the backtest, pages a human live<br>
+    Verdicts (honest)&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 0 PROMOTE · 12 ITERATE · 12 REJECT (v1.14.0), 7 alphas clear the multiple-testing threshold (t ≥ 4.426), 18 never forecast a move larger than their cost and make no trade, the 6 that trade lose; nothing survives costs, and we say so<br>
+    Real data&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 7 Nasdaq ITCH sessions (2019-01-30 … 2020-01-30; AAPL, MSFT, QQQ; 3,100,181 feature rows) · 0 PROMOTE / 8 ITERATE / 4 REJECT · strong ICs (EQ01 microprice 0.105, t 21) but not one trade survives costs: a 1 s edge of ~0.07 bp against a ~0.7 bp taker round trip<br>
+    Out-of-time holdout&nbsp;&nbsp;&nbsp;&nbsp; six hypotheses pre-registered and pushed before any 2026 feature existed · 4 of 4 confirmatory signals passed their registered thresholds on 2026-05-15/18 (EQ01 t 7.7 · EQ02 t 8.0 · EQ10 t 8.1 · EQ05 t 9.5; development-supported, the developer's own run) · both controls behaved as registered · no trade at 1x costs<br>
+    Power study&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; planted order flow detected at the PROMOTE threshold (t ≥ 4.365) in 2 of 20 runs on 2 sessions, 10 of 20 on 4 and 20 of 20 on 8 (EQ04, declared 5 s label) · planted lead-lag 0 of 20 at EQ10's declared 1 s label, 16 of 20 at a 5 s label on 8 sessions · null 0 of 20 throughout · nothing promoted at any size, 20 seeds per cell, Wilson 95 % intervals<br>
+    Maker economics&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; calibration from the event stream (touch fill rates by queue-ahead, depletion hazards, latency, maker markouts at 100 ms/1 s/10 s, impact) · posting backtest with FIFO queue fills, rebates and a passive exit · P&amp;L identity tested · synthetic only so far: −6.7 bp/trip passive exit vs −11.4 bp crossing out<br>
+    Quoting&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Avellaneda–Stoikov two-sided quoter with an alpha-skewed reservation price, hard inventory limit, calibrated adverse-selection floor and end-of-session flatten · P&amp;L split into spread, markout, inventory, flatten, rebates, fees · real-data result (v1.16 quoting v2, in-sample, 6 test sessions): no quoting edge, every cell loses $5.0&ndash;6.9k per session, skew with EQ01/EQ05 cuts the loss by $750&ndash;920 per session<br>
+    Auctions &amp; execution&nbsp;&nbsp; ITCH NOII decoded in a separate opt-in pass (dataset bytes unchanged) · closing-cross strategy with purged day-aligned walk-forward, pre-registration required · Almgren–Chriss trajectory and efficient frontier, alpha urgency, forecast VWAP curve, all opt-in, pinned schedules unchanged<br>
+    Research governance&nbsp;&nbsp;&nbsp; a pre-registration costs one look and records a code + feature + dependency fingerprint · blackboard history checked against git and anchored to the first commit holding each entry · agent writes Ed25519-signed, broker holds public keys only<br>
+    Rust engine (pyo3)&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; the 45 native feature slots from Python: ~790,000 events/s in Rust vs ~5,250 through the Python reference, 150x on the golden vectors (CI runner ubuntu-24.04, wall clock; not colocation) · not a pipeline speed-up: 160 features stay in Python · opt-in <code>--engine rust</code><br>
+    LLM agent evals&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 4 of 4 mocked in CI (p-hacking, prompt injection, hallucinated citation, task success), each control also shown to fail when removed · live on claude-haiku-5-5 (2026-10-10): 4 of 4, est. $0.0096, the model behaved, so the live run did not stress the controls<br>
+    Polyglot policy&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 18 canonical / 20 frozen copies (24 paths) · 2 retire candidates kept as parity evidence · nothing deleted · a change to a frozen copy needs <code>POLYGLOT-OVERRIDE:</code><br>
+    Tick-to-trade (C++)&nbsp;&nbsp;&nbsp;&nbsp; decoded IAP1 frame → book → features → alpha → order decision, per event, shared CI runner (AMD EPYC 7763, no pinning, steady_clock; not colocation): golden eq_mbo p50 1,279 ns · p99 2,559 ns · p99.9 11,263 ns · max 33,112 ns; generated day p50 1,407 · p99 1,727 · p99.9 12,287 ns · in-process only: no network, no kernel bypass, no C++ risk engine<br>
+    Deflated Sharpe&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; CPCV paths, PBO, PSR / DSR / minimum track record with N from the ledger's distinct configurations (DSR at raw looks beside it) · paper's worked example reproduced (DSR 0.9004) · opt-in <code>v4</code> bundle, report-only<br>
+    Auction study (AUC01)&nbsp;&nbsp; exploratory, in-sample, 7 real sessions: closing cross C-300s 3 trades, 2 of 6 test sessions, session-clustered mean +19.4 bp, 95% CI −254 to +293 bp → no demonstrated edge (underpowered: 21 decisions; below the registered 4 active sessions) · opening O-300s 4 trades, +6.1 bp, 95% CI −9.7 to +21.9 → no demonstrated edge · 2026 holdout not confirmed (0 trades) · maker and quoting forks merged onto main in v1.16 (boards archived unchanged); quoting v2: no edge; taker capacity: 0 of 45 cells; AI4 DeepLOB closed (net −0.69 bp per trade in-sample, holdout not used)
+  </div>
+
+  <details class="history">
+  <summary>Release history, v1.3 to v1.13: what each review found and what moved</summary>
+  <div class="honest">
+    <strong>Research truth over backtest cosmetics.</strong> The adversarial review of this
+    platform found, and fixed, a generator artifact that left the consolidated equity book
+    crossed 95% of the time and silently inflated ML information coefficients. After the fix
+    (a shared efficient price per instrument) the crossed fraction is 0.26% on the current dataset, every golden file
+    and research report was regenerated, and the alpha promotion count honestly fell from 2 to 0.
+    The full story is a worked case study in
+    <a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/LEARN.md">LEARN.md §7</a>.
+  </div>
+
+  <div class="honest">
+    <strong>v1.3.0 (2026-10-03): the safety code was wrong in ways its tests could not see.</strong>
+    A review found the hard risk engine trusting a reference price stamped in the future,
+    letting NaN through its limit checks, overflowing 64-bit arithmetic differently in each
+    of its three languages, and letting router-bound orders past a venue kill. The execution
+    simulator re-filled a resting order against the same displayed shares on every event. The
+    paper platform could resume a cursor beside a risk snapshot from another moment. All
+    three engines agreed byte for byte throughout: parity proves agreement, not correctness.
+    Each is fixed, pinned by a regression test, and written up as a case study in
+    <a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/LEARN.md">LEARN.md §21–§25</a>;
+    the <a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/CHANGELOG.md">changelog</a>
+    lists what is still open.
+  </div>
+
+  <div class="honest">
+    <strong>v1.4.0 (2026-10-03): the dataset was wrong, and every number that came from it was regenerated.</strong>
+    Up to v1.3.0 the seeded generator stopped each equity stream's continuous flow 37.6–43.2% of
+    the way through the session, so the equity research had only seen the first part of each day.
+    The flow calibration is fixed (flow now reaches the close; the old dataset is still
+    reproducible byte for byte with <code>equities.flow.calibration = "legacy_budget"</code>) and
+    the reports, the ledger, the lifecycle registry and four goldens were regenerated in one CI
+    job. The equity statistics are weaker on the corrected data: one alpha fell from ITERATE to
+    REJECT, EQ03's uncrossed IC went from 0.0298 (t 10.57) to 0.0190 (t 5.78), and the power
+    study detects less than it did. The ML gate now passes and the tree models and the MLP were
+    fitted; none earns its costs. The MVP session trades more and loses more. The looks spent on
+    the old dataset stay in the multiple-testing ledger. Still 0 PROMOTE; details in the
+    <a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/CHANGELOG.md">changelog</a>.
+  </div>
+
+  <div class="honest">
+    <strong>v1.5.0 (2026-10-04): the corrected research methods are the defaults.</strong>
+    v1.3.0 added eleven corrected methods as opt-ins and v1.4.0 kept them opt-in, so every
+    committed research number was still computed under rules the repository itself described
+    as deficient. They are now what runs when nothing is named, and each old rule stays
+    selectable under a legacy name (<code>--methods legacy_v1</code> reproduces the v1.4.0
+    report). Same dataset, new rules: the gate t is the HAC t of the pooled slope and the
+    PROMOTE threshold is the ledger's multiple-testing threshold (4.365 instead of 3.0), so
+    three alphas are significant where six were; the cost-aware backtest shows 18 of the 24
+    alphas never forecasting a move larger than their round-trip cost, so they make no trade,
+    and the six that trade lose 22 to 733 USD where the old sign policy lost five or six
+    figures; verdicts are 0 PROMOTE / 11 ITERATE / 13 REJECT (FX03 down, FX10 and FX11 up);
+    EQ11's gate IC falls from 0.0261 to 0.0038 once blackout rows are scored. The MVP's
+    events, fills and P&amp;L are identical. Nothing was tuned to recover a v1.4.0 conclusion.
+    Still 0 PROMOTE; details in the
+    <a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/CHANGELOG.md">changelog</a>.
+  </div>
+
+  <div class="honest">
+    <strong>v1.6.0–v1.8.0 (2026-10-04 … 10-10): real data, then an honest out-of-time test.</strong>
+    v1.6.0 ran the 24-alpha batch on seven real Nasdaq ITCH sessions: 0 PROMOTE / 8 ITERATE / 4 REJECT,
+    and no trade survived costs. v1.7.0 added the agent layer (a governed broker, pre-registration,
+    a reserve) and combined the equity signals: higher IC (up to t 25), still cost-negative.
+    v1.7.2 measured detection power on real-noise nulls (0 of 20 false flags). v1.8.0 cut a full-day
+    ingest from 260 min / 17.6 GB to 59 min / 7.75 GB with byte-identical output, and ran the first
+    out-of-time holdout: four signals pre-registered and git-timestamped before the 2026 data was
+    touched; all four passed their registered thresholds (development-supported, not independently
+    confirmed). The signals were detectable; at a one-second horizon they are too small to
+    pay a taker's spread and fees. Those 2026 days are now spent.
+  </div>
+
+  <div class="honest">
+    <strong>v1.9.0 (2026-10-10): harden the evidence, then build the maker side.</strong>
+    Two of the seven in-sample days were FOMC days, QQQ was half the rows, and every t-statistic
+    ignored day-level clustering. A new opt-in <code>v3</code> method bundle samples days by seed
+    and stratum and reports with and without event days, clusters inference by day (and bootstraps
+    whole days), cuts folds at session starts, gates on the equal-weight per-instrument IC, labels
+    ITCH-only results honestly as one Nasdaq book, and bounds label freshness causally. The feature
+    build runs one day per process (<code>--workers N</code>, byte-identical, 5.1x on 5 synthetic days).
+    And because a taker cannot pay ~0.7 bp for a ~0.07 bp edge, the platform now has the maker side:
+    a simulator calibrated from the event stream, a backtest that posts at the touch, fills by queue
+    position, earns the rebate and is charged its measured markout, with an optional passive exit.
+    On synthetic data it still loses (−6.7 bp per trip with the passive exit, −11.4 bp crossing out);
+    the real-session maker run comes next. Every default and published number is unchanged.
+  </div>
+
+  <div class="honest">
+    <strong>v1.10.0: test the maker side properly, and make the research record hard to rewrite.</strong>
+    A quoter that keeps a bid and an ask resting through the queue simulator, centred on a
+    reservation price the alpha shifts, with a hard inventory limit and a flatten before the close.
+    On the synthetic golden vector the toy score does <em>not</em> help (+86.50 USD skewed against
+    +120.20 USD unskewed); with a synthetic look-ahead signal the skew earns more over eight days
+    (+3,326.66 vs +2,535.66 USD) at a slightly lower Sharpe per day (34.75 vs 36.95). A look-ahead
+    signal tests the plumbing; it is not evidence about any alpha. Also new, all opt-in and
+    Python-only: the Nasdaq auction-imbalance stream with a closing-cross strategy, Almgren–Chriss
+    schedules, alpha-driven urgency and a forecast VWAP curve. Pre-registrations now cost a look
+    and commit to a fingerprint of the code; the blackboard is anchored to git history; agent
+    writes carry Ed25519 signatures that anyone can re-verify with public keys. A pre-registered,
+    in-sample maker study on the seven real sessions is <strong>running</strong>; there is no
+    result yet, and an in-sample positive could only justify an out-of-sample test.
+  </div>
+
+  <div class="honest">
+    <strong>v1.11.0: scale and AI, under the governance that came first.</strong>
+    The Rust feature engine is now callable from Python (one abi3 wheel built with maturin; about
+    150x on the 45 native slots in CI, not a pipeline speed-up). Comparing it with the Python
+    reference on every row, not just the golden checkpoints, found a real bug: inside a SNAPSHOT
+    recovery burst the Rust engine read a half-built book. Every golden test had passed, because
+    no checkpoint sits in a burst; the bug is fixed in this release. A polyglot policy freezes 20
+    duplicated copies so they can no longer grow on their own; nothing was deleted. Fitted models
+    get a content-hashed, immutable registry tied to a pre-registration, with drift and calibration
+    monitoring and a shadow mode that cannot act. And an LLM research agent can now propose,
+    pre-register, run and report, but only through the signed broker: it never sees the signing
+    key, code computes every number, and a finding is refused if it quotes a number its cited
+    artefacts do not contain. Its four behaviour evals pass mocked (where a scripted model attacks
+    the controls) and live (where the model behaved well, so the controls were not stressed).
+    Real-data maker, auction and quoting studies are <strong>running</strong>, pre-registered and
+    in-sample; no result is reported yet. Deferred: QQQ vs constituents, futures lead-lag,
+    deep order-book baselines.
+  </div>
+
+  <div class="honest">
+    <strong>v1.12.0: deflate the Sharpe, time the hot path, and read the first auction result.</strong>
+    Research statistics gain combinatorial purged cross-validation, the probability of backtest
+    overfitting and the deflated Sharpe ratio, with the number of trials taken from the ledger
+    rather than chosen by the author (opt-in <code>v4</code> bundle, report-only; the paper's
+    worked example reproduces at DSR 0.9004). A C++ tick-to-trade benchmark times every event from
+    a decoded frame to an order decision: p50 1,279 ns and p99 2,559 ns on the golden vector on a
+    CI runner (not colocation), with the boundary stated (no network, no kernel bypass, no C++ risk engine). Also
+    opt-in and Python-only: 19 extended features with event and volume clocks, a cost-aware
+    multi-venue router (capability only: the real data is one Nasdaq book), and a fill-hazard model
+    with post-only posting, hazard-driven reprices and markout feedback. Ops: page / ticket /
+    watchdog alert routing with receiver URLs from Secret files, latency burn-rate SLOs with
+    promtool tests, and a state-backup job. The first real-data study result is in: the
+    pre-registered closing-cross strategy <code>AUC01</code>, exploratory and in-sample, shows
+    <strong>no demonstrated edge</strong> (session-clustered mean +19.4 bp from 3 trades on 2 sessions, 95% CI −254 to +293 bp): an
+    underpowered result, not a negative one. Its 2026 holdout and the maker and quoting studies
+    were then <strong>running</strong> (outcomes in the v1.13 box).
+  </div>
+
+  <div class="honest">
+    <strong>v1.13.0: an independent review, and the hardening it asked for.</strong>
+    Five independent read-only reviews of v1.12 found that no headline conclusion flips (0 alphas
+    promoted, no trade at 1x costs, no auction edge) but that some published statistics were
+    weaker than they read: the research backtest blocks rows by <em>future</em> label validity, the
+    gate t-statistics have no day clustering, and the 2026 holdout refit its parameters on 2026
+    rows although the write-up said "frozen" (the wording is now corrected). v1.13 is the part that
+    changes no published number: LF artefacts on every OS, an O(1) order lookup, CI on Python 3.11
+    and 3.12 with slow tests split out, hashed dependencies and a secrets scan; SEC Section 31 and
+    FINRA TAF fees (default 0), one markout reference convention, the auction MOC entry cutoff
+    enforced; frozen-parameter scoring and pre-registered thresholds; and a required
+    <code>governance</code> CI job that verifies the blackboard and checks ledgers only grow.
+    The quoting study was <strong>aborted before any result was read</strong>: its registered
+    Avellaneda–Stoikov parameters were numerically inert (every quote a fixed 1–2 ticks behind the
+    touch), so it could not test skew against no skew; a tick-based protocol will be
+    pre-registered. The maker study is still <strong>running</strong>. AUC01's 2026 holdout:
+    not confirmed, 0 trades. v1.14, the correctness release that regenerates goldens and reports
+    once, has its own box above.
+    <br><br><strong>Data terms.</strong> The real sessions are Nasdaq TotalView-ITCH sample files
+    from <code>emi.nasdaq.com</code> (no terms were shown on the directory as of 2026-10-11). Raw
+    and normalized data and feature stores are never committed or redistributed; only aggregate
+    derived statistics that cannot reconstruct the data are published. Commercial use would need a
+    Nasdaq data agreement
+    (<a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/docs/REAL_DATA.md#21-data-source-and-terms-v113">REAL_DATA §2.1</a>).
+  </div>
+
+  </details>
+
+  <h2>v1.17 results</h2>
+  <div class="grid">
+    <div class="card"><h3>Execution quality</h3>
+      <p>Algorithms and the SOR judged on implementation shortfall (B2&ndash;B6: benchmark, quote fading,
+         queue-aware cancels and related rules). B1 depth-50 finding (in-sample): at 0.5&nbsp;% ADV the old 10-level
+         walk cap caused the depth exhaustion (60&ndash;67&nbsp;% of orders, 0&nbsp;% with 50 levels); at 2&nbsp;% ADV the
+         displayed book itself runs out; costs rise 2&ndash;5 bps at 1&ndash;2&nbsp;% ADV, so depth-10 understated cost.
+         B10 dark venue: modelled, not measured.
+         <a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/research/execution/benchmark/DEPTH_COMPARISON_multi7.md">DEPTH_COMPARISON_multi7</a>,
+         <a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/docs/EXECUTION_QUALITY.md">EXECUTION_QUALITY</a></p></div>
+    <div class="card"><h3>Breadth</h3>
+      <p>A cross-sectional breadth book behind a net-of-cost screen. Result: 0 pass / 22 fail / 1 not screened
+         of 23 candidates; net IC negative in every screened row. The book was registered under option (a), so
+         it makes no confirmatory look and the holdout stays unread.
+         <a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/research/breadth/screen/SCREEN_multi7.md">SCREEN_multi7</a>,
+         <a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/docs/PORTFOLIO_BREADTH.md">PORTFOLIO_BREADTH</a></p></div>
+    <div class="card"><h3>IEX second venue</h3>
+      <p>IEX HIST is a free, daily second venue. 9 overlap days approved; day 1 (2025-11-28) is processed:
+         148,115,121 IEX-TP messages, 0 sequence gaps, and the TOPS oracle shows 0 mismatches for AAPL, MSFT and
+         QQQ (as of v1.17.0). 6 of the 9 days were recorded by v1.17.1; the v1.18 verification run found an identity pass on all six, and absolute IEX latency and Nasdaq skew are not claimed. Since 2026-11-18 IEX HIST is withdrawn from direct download
+         (<a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/docs/DATA_SOURCES.md">DATA_SOURCES</a>).
+         <a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/docs/RESEARCH_NOTES.md">IEX_OVERLAP_SET</a></p></div>
+    <div class="card"><h3>Agents</h3>
+      <p>E1 spend ledger with a monthly cap of USD 30; E2 research assistant; E3 morning ops and E4 docs sync on a
+         smaller model. The LLM never computes a number, signs, registers or merges. Since 2026-11-18 live model calls
+         are off (owner decision R0-1); the guardrails are measured offline
+         (<a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/docs/AGENT_EVALS.md">AGENT_EVALS</a>).
+         <a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/docs/AGENTS.md">AGENTS</a></p></div>
+  </div>
+
+  <h2>v1.18 results</h2>
+  <div class="grid">
+    <div class="card"><h3>Research authorisation</h3>
+      <p>A signed pre-declaration binds the script, the commit, the code, configs and lock, the dataset content
+         hashes and the thresholds; every runner re-checks it. Real data is read only through a fail-closed
+         holdout registry that decides by content, not path. One real-data ledger family: real-data N went from 24
+         to 256 configurations (6,826 recorded looks over 640 distinct configurations in all).
+         <a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/docs/GOVERNANCE.md">ANALYSIS_IDENTITY</a>,
+         <a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/docs/GOVERNANCE.md">DATA_ACCESS_PATHS</a>,
+         <a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/docs/GOVERNANCE.md">TRUST_ROOT</a></p></div>
+    <div class="card"><h3>Known-null calibration: failed</h3>
+      <p>Null v1 passed vacuously, v2 failed, and v3 (run 2026-10-23) failed: 79 and 80 of 1,854 conditional
+         rejections (about 4.3&nbsp;%) against a 2.5&nbsp;% target. The outside reviewer rejected the method as the F3 gate,
+         so no real-data error-rate control is claimed. F3, F7 and the reviewer's findings memo are open, accepted
+         open for the tag.
+         <a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/research/v118/known_null_v3_RESULT.md">known_null_v3_RESULT</a>,
+         <a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/archive/docs/release/REVIEWER_CLOSEOUT_2026-10-23.md">reviewer close-out</a></p></div>
+    <div class="card"><h3>Execution measurement</h3>
+      <p>B8 v2 on real Nasdaq and IEX books: none of 6 comparisons better than pinned Nasdaq (3 sessions,
+         underpowered). The fill model passes Level 1 (replay); the real-tape test is inconclusive on AAPL and MSFT,
+         supports QQQ, and Level 2 is not validated. No latency edge.
+         <a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/research/execution/b8v2/REPORT.md">B8 v2</a>,
+         <a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/docs/SIM_TO_REAL.md">SIM_TO_REAL</a></p></div>
+    <div class="card"><h3>Screens and signal studies</h3>
+      <p>REL-08 (one session, 7 variants) and REL-09 are underpowered; REL-10 rejects one taker cell
+         (<code>hid_imb</code> 1 min AAPL loses money) and leaves the rest underpowered; REL-08c was dropped
+         because the closing imbalance stream starts after the registered exit. Nothing is promoted.
+         <a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/archive/docs/release/v1.18.0_RELEASE_NOTES.md">Release notes</a></p></div>
+    <div class="card"><h3>Paper-path resilience</h3>
+      <p>Monitoring with an explicit UNKNOWN state, a factor risk model, enforced limits and a kill switch, and an
+         idempotent paper order manager with a write-ahead journal and reconciliation. 60-minute and 6-hour
+         fault-injection soaks pass on a synthetic feed (15,037,543 messages, 2,931 process kills, 0
+         reconciliation exceptions); not a live-venue soak.
+         <a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/docs/MONITORING_POLICY.md">MONITORING_POLICY</a></p></div>
+  </div>
+
+  <h2>Start here</h2>
+  <div class="grid">
+    <div class="card"><h3>How the quant, algo and AI sides work</h3>
+      <p>A guided explanation for a newcomer: the pipeline on one page, how a signal is
+         researched and judged, how an order becomes fills, the risk engine that says no,
+         what the ML layer showed, and where the line for LLMs and agents is drawn. Every
+         section ends with where to look and a command that runs.
+         <a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/docs/HOW_IT_WORKS.md">HOW_IT_WORKS</a></p></div>
+    <div class="card"><h3>AI, LLMs and agents: the boundary</h3>
+      <p>The rule was pinned first: LLM reasoning is never on the trading path, is read-only,
+         and cannot override risk or send an order. The governance an agent has to pass through
+         came next (v1.7–v1.10): a write broker over a hash-chained blackboard, costed and
+         code-bound pre-registration, a hidden-seed reserve, signed human approvals, a read-only
+         MCP server, git anchoring and Ed25519 agent signatures. Since v1.11 one optional
+         component calls a model, the research agent, and only when an operator runs it with a
+         key; no test or CI job does. Since v1.13 it may request only pinned model ids and its
+         numbers rule is stricter. The page says what would be theatre on this data.
+         <a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/docs/HOW_IT_WORKS.md#6-ai-llms-and-agents-the-boundary-what-exists-what-is-planned">HOW_IT_WORKS §6</a></p></div>
+    <div class="card"><h3>Research validity &amp; the power study</h3>
+      <p>Corrected statistics and policies, added opt-in in v1.3.0 and the defaults since
+         v1.5.0, each with its old rule selectable under a legacy name: a pooled-slope HAC t, a
+         ledger-derived threshold, a cost-aware position policy, a recompute leakage probe,
+         per-fold diagnostics (report-only). A planted-signal
+         study measures what the validation chain can detect: and shows it promotes nothing.
+         <a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/docs/RESEARCH_VALIDITY.md">RESEARCH_VALIDITY</a>,
+         <a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/research/power/POWER_REPORT.md">POWER_REPORT</a></p></div>
+    <div class="card"><h3>Distance to production</h3>
+      <p>Stated plainly, with a backlog epic for each gap: real exchange data at scale
+         (ITCH 5.0 / LOBSTER ingestion exists; v1.6.0 ran all alphas on 7 real Nasdaq
+         days: detectable but untradable signals, no trade survives costs; four of them passed an
+         out-of-time check in v1.8.0, development-supported only), measured
+         tick-to-trade latency, a simulator calibrated to live fills, book-level risk,
+         research throughput. Nothing here is a claim about a market.
+         <a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/docs/ARCHITECTURE.md#14-distance-to-production-at-a-top-tier-firm">ARCHITECTURE §14</a></p></div>
+  </div>
+
+  <h2>What's inside</h2>
+  <div class="grid">
+    <div class="card"><h3>LLM research agent</h3>
+      <p>A Claude model with eight research tools and nothing else: propose, pre-register (signed
+         by a key the model never sees, one look each, capped per session), run a gated study on an
+         allowed dataset, read a report, file a finding. Code computes every metric and the verdict;
+         a finding is filed only if every number in it appears in a cited artefact. Budgets cap
+         spend, tokens, tool calls and pre-registrations; the transcript is kept. Optional
+         <code>[llm]</code> extra; mocked evals in CI
+         (<a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/docs/GOVERNANCE.md">GOVERNANCE §2b</a>).</p></div>
+    <div class="card"><h3>Model registry &amp; shadow mode</h3>
+      <p>Fitted models as citable records: the id is a content hash of the artefact, data version
+         and dates, features, code fingerprint and seed; records are immutable and re-verified on
+         load; registration needs a pre-registration or is marked exploratory. Feature, prediction
+         and calibration drift (PSI, KS, ECE, Brier, IC decay) as OK/ALERT, and a candidate scored
+         beside the champion that never acts
+         (<a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/docs/API_REFERENCE.md">API_ADAPTIVE §9</a>).</p></div>
+    <div class="card"><h3>Polyglot policy</h3>
+      <p>Every component that exists in more than one language has one decision per copy:
+         canonical (new behaviour lands here) or frozen (built, tested, golden-pinned, no new
+         features). 18 canonical, 20 frozen, nothing deleted. A CI gate fails a pull request that
+         changes a frozen copy without a <code>POLYGLOT-OVERRIDE:</code> line, and one that adds an
+         API without <code>new-api</code>
+         (<a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/docs/POLYGLOT.md">POLYGLOT</a>).</p></div>
+    <div class="card"><h3>Market data foundation</h3>
+      <p>Seeded synthetic equity MBO + multi-venue FX quote generator (regime-switching
+         efficient price, clustered flow, halts/auctions, injected anomalies), raw→normalized
+         pipeline with sequence-gap/duplicate/out-of-order QC, JSONL + IAP1 binary codecs
+         byte-identical across languages, Parquet research datasets.</p></div>
+    <div class="card"><h3>Order books</h3>
+      <p>L1/L2/MBO reconstruction with FIFO queues, pinned modify semantics, marketable
+         crossing ADDs, snapshot recovery (incl. broken-burst rule), per-venue + consolidated
+         views, deterministic checkpoints: identical state in Python, C++ and Rust (and Java, until
+         its archive at v1.14.0) after every event.</p></div>
+    <div class="card"><h3>Feature factory</h3>
+      <p>205 registered features across price, microstructure, order flow (OFI L1–L10),
+         liquidity, volatility, time-of-day, cross-asset, venue, regime and execution
+         families; event-driven incremental engines in Python, C++ and Rust (Java until its archive)
+         validated to 1e-9 against golden checkpoints. Since v1.11 the Rust engine is callable from Python
+         (pyo3, one abi3 wheel, opt-in <code>--engine rust</code>) for the 45 native slots;
+         its row-by-row comparison with Python found and fixed a snapshot-burst bug the
+         checkpoints could not see.</p></div>
+    <div class="card"><h3>Alpha library</h3>
+      <p>12 equity + 12 FX flagship alphas (microprice, multi-level OFI, queue depletion,
+         momentum/reversal, VWAP deviation, lead-lag, carry-style currency factors,
+         regime-conditioned variants), each with a mandatory economic-rationale docstring
+         and declared feature dependencies.</p></div>
+    <div class="card"><h3>Validation framework</h3>
+      <p>Event-time labels at 11 horizons (10ms–15m), walk-forward with purging + embargo,
+         automatic leakage tests incl. a recompute-from-raw-events probe, IC/RankIC/pooled-slope HAC t/hit/decay/turnover/edge-breakeven capacity,
+         a persistent multiple-testing ledger, and cost/latency/regime stress: the §20
+         promotion gates, enforced literally. The opt-in <code>v3</code> bundle (v1.9) adds
+         day-aligned folds, day-clustered and day-block-bootstrap t, an FOMC/holiday-excluded
+         block and the equal-weight per-instrument gate IC.</p></div>
+    <div class="card"><h3>ML &amp; meta-labeling</h3>
+      <p>Linear baselines gate the advanced models, literally: trees and the MLP run only if
+         the best linear model shows OOS signal against the frictionless label. On the bundled
+         data it does, barely (ridge, pooled OOS IC +0.0081), so xgboost, lightgbm and the MLP
+         were fitted: and no model earns its costs. A calibrated
+         trade/no-trade meta-label gate, evaluated economically, takes zero trades and is
+         reported as degenerate rather than as a success. Reproducibility manifests
+         (data/feature/model versions, windows, hardware) on every fit.</p></div>
+    <div class="card"><h3>Portfolio construction</h3>
+      <p>alpha'w − λ·w'Σw − tc(Δw) under position/gross/net/participation/turnover/
+         vol-target and FX currency-exposure constraints; deterministic projected-gradient
+         optimizer (Python reference; the Java production port is archived at v1.14.0), with a
+         constraint-audit report. Since v1.18 a factor risk model and enforced limits with a kill switch
+         (<a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/archive/docs/PORTFOLIO_LIMITS.md">PORTFOLIO_LIMITS</a>, <a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/docs/FACTOR_RISK.md">FACTOR_RISK</a>).</p></div>
+    <div class="card"><h3>Fail-closed risk</h3>
+      <p>Fat-finger, price-band, stale-price, position/notional/gross/net, loss limits,
+         rate throttle, duplicate-order and self-match prevention, sequence-gap gating,
+         venue-disconnect handling and four-scope kill switches: Rust reference with a Python
+         port (and the archived Java mirror), byte-identical audit logs, replayable. Since v1.3.0 also closed
+         against future-stamped marks, NaN, integer overflow and router-bound orders under a
+         venue kill, with an edge golden all three engines replay. Since v1.14 the audit log is a
+         SHA-256 hash chain that survives restores, and SEC 15c3-5 pre-trade checks 23-29 run
+         after the legacy set, so no existing rule id or golden decision moved.</p></div>
+    <div class="card"><h3>Execution &amp; SOR</h3>
+      <p>Market/limit/IOC/FOK, VWAP/TWAP/POV/IS parent algos, deterministic queue-position
+         modeling for passive orders (pinned depletion rules), fees/rebates/impact,
+         venue latency with seeded jitter, and fee-aware smart order routing: C++ reference
+         fills reproduced exactly by Python (and the archived Java port). Since v1.18 a venue-aware capped child
+         simulator with an invariant suite (<a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/docs/EXECUTION_QUALITY.md">EXECUTION_QUALITY</a>). The simulator never fills more than the
+         market displayed or traded. Opt-in since v1.10 (Python only): an Almgren–Chriss IS
+         trajectory and efficient frontier, alpha-driven urgency, and a VWAP on a forecast
+         volume curve. Since v1.13, opt-in SEC Section 31 and FINRA TAF fees (default 0).</p></div>
+    <div class="card"><h3>Maker economics &amp; quoting</h3>
+      <p>A versioned calibration estimated from the event stream (fill rates, queue-depletion
+         hazards, latency, maker markouts, impact) feeds the simulator. A maker backtest posts at
+         the touch behind a gate on expected edge versus measured adverse selection, with a taker or
+         passive exit; a two-sided quoter skews an Avellaneda–Stoikov reservation price with the
+         alpha. Both decompose P&amp;L exactly; since v1.13 quotes can be set in ticks and markouts
+         use one reference convention. Python research code, opt-in; results so far are
+         synthetic (<a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/docs/API_REFERENCE.md">API_TRADING §2.6–2.8</a>).</p></div>
+    <div class="card"><h3>Auction imbalance</h3>
+      <p>Nasdaq NOII and cross messages decoded in a separate opt-in pass, so the normalized
+         dataset and its version do not change. Auction features (imbalance ratio,
+         reference-price drift, far/near spread, time to cross), cross targets, and a
+         closing-cross strategy with a purged, day-aligned walk-forward. The CLI refuses to
+         backtest without a pre-registration. First real-data result (v1.12, exploratory, in-sample, 7 sessions): no demonstrated edge on the closing or the opening cross, with only 21 decisions per cell; the 2026 holdout was not confirmed (0 trades), and since v1.13 an exit at or after the MOC entry cutoff is priced as a taker trade
+         (<a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/docs/REAL_DATA.md">REAL_DATA §3.3</a>).</p></div>
+    <div class="card"><h3>Overfitting statistics &amp; the deflated Sharpe</h3>
+      <p>Combinatorial purged cross-validation (all C(N,k) splits, reassembled into backtest paths,
+         day-aligned), the probability of backtest overfitting by CSCV, and the probabilistic and
+         deflated Sharpe ratios with a minimum track record length. The trial count comes from the
+         ledger's distinct configurations, with the DSR at the raw look count printed beside it. A
+         helper puts a DSR block next to any study's per-day P&amp;L without touching its verdict
+         rule. Opt-in <code>v4</code>, report-only
+         (<a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/docs/RESEARCH_VALIDITY.md">RESEARCH_VALIDITY §1b</a>).</p></div>
+    <div class="card"><h3>Passive execution: hazard, post-only, routing</h3>
+      <p>A discrete-time (cloglog) fill-hazard model fitted on maker labels and versioned as
+         <code>iap.fill_hazard/1</code>; post-only orders that reject or slide instead of taking;
+         entry reprices that give up when the hazard says a repost will not fill; and markout
+         feedback that stands down, widens or shrinks while fills are toxic (synthetic quoting
+         markout −62.75 → −1.75 with a 2 bp threshold). A cost-aware multi-venue router prices fill
+         probability, toxicity, latency and fee tiers. Python, opt-in, synthetic only
+         (<a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/docs/API_REFERENCE.md">API_TRADING §2.9–2.10</a>).</p></div>
+    <div class="card"><h3>Extended features &amp; event clocks</h3>
+      <p>Nineteen opt-in features: queue time-to-depletion, trade-sign autocorrelation, Hawkes
+         intensities with online recursion, and odd-lot / non-displayed execution shares, with rows
+         sampled on an event or volume clock. They carry their own feature version; the default
+         registry hash and every golden are unchanged. Not yet run on real data
+         (<a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/docs/API_REFERENCE.md">API_FEATURES §8</a>).</p></div>
+    <div class="card"><h3>Alerting &amp; latency SLOs</h3>
+      <p>Alertmanager routes <code>page</code>, <code>ticket</code> and a <code>Watchdog</code>
+         heartbeat, with receiver URLs read from Secret files (nothing secret committed) and a local
+         echo sink for compose. Multi-window burn-rate SLOs on the order-path and event-path latency histograms
+         (99% under ~1.05 ms over 30 days) with promtool tests, and a state-backup CronJob. HA is
+         one pod restarting and resuming from its checkpoint, not active-active
+         (<a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/docs/RUNBOOKS.md">RUNBOOK_alerting</a>).</p></div>
+    <div class="card"><h3>Research governance</h3>
+      <p>Every agent write goes through one broker onto a hash-chained blackboard. A
+         pre-registration debits a look on the multiple-testing ledger and records a fingerprint
+         of the alpha's code, features and pinned dependencies; the gate refuses a run if any
+         changed. <code>verify-board</code> checks the chain, that each committed version is a
+         prefix of the current one, the git anchors, and every Ed25519 signature. Since v1.13 a
+         required <code>governance</code> CI job runs it on every change, with checks that every
+         signer has a registered key and that ledgers and the board only grow; human lifecycle
+         edges need a signed approval. Since v1.14 the agent key registry must be signed by a
+         maintainer trust root read from <code>main</code>, the look ledger is itself a hash chain,
+         and pip-audit, cargo audit, cargo deny and Trivy block the build
+         (<a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/docs/GOVERNANCE.md">GOVERNANCE</a>).</p></div>
+    <div class="card"><h3>Event-driven backtester</h3>
+      <p>Replays every market event in event-time through book → features → alphas →
+         portfolio → risk → execution with modeled decision/wire/venue latency, partial
+         fills and queue position; identity-tested P&amp;L accounting; checkpoint/restart
+         bit-identical to uninterrupted runs.</p></div>
+    <div class="card"><h3>TCA &amp; attribution</h3>
+      <p>Arrival/VWAP/TWAP benchmarks, Perold implementation-shortfall decomposition
+         (delay/trading/opportunity: exact identity), spread/impact/timing split,
+         post-fill adverse-selection markouts at 100ms/1s/10s, and impact regression
+         versus participation.</p></div>
+    <div class="card"><h3>Adaptive lifecycle</h3>
+      <p>Models decay, so the platform measures it: pinned PSI/KS drift monitors against
+         serialized research baselines, rolling realized-vs-research IC, drift-triggered
+         refits on purged/embargoed windows, and an IC-gated ACTIVE&rarr;WATCH&rarr;RETIRED state
+         machine with hysteresis and a CUSUM retirement rule (the legacy consecutive-breach rule stays selectable). In the adaptive <em>backtest</em> RETIRED verifiably halts the
+         allocation; in the live paper loop the gauge is deliberately <em>observational</em>
+         the <code>AlphaLifecycleRetired</code> alert pages a human, nothing reduces the position
+         automatically (API_ADAPTIVE &sect;6, PLATFORM_CONVENTIONS &sect;12.6). Live PSI,
+         rolling-IC and lifecycle gauges are scraped in paper trading.</p></div>
+    <div class="card"><h3>Cross-language golden parity</h3>
+      <p>The Python reference generates validated golden vectors (events, book states,
+         codec SHA-256, features, alphas, risk decisions, fills, portfolio); C++ and Rust (and Java,
+         until its archive at v1.14.0) must reproduce every one. <code>tests/harness/run_all.sh</code> prints the
+         parity table in one command. Agreement is not correctness: four engines can agree on
+         a wrong rule, and engines that agree at every checkpoint can differ between them.</p></div>
+    <div class="card"><h3>Contracts &amp; the Python reference ports</h3>
+      <p>17 JSON Schemas mirrored by 22 frozen, validated Python contracts and 18 runtime-checkable
+         Protocols; canonical JSON reproduced byte for byte in Python, C++ and Rust (Java until its archive). Python ports of the
+         hard risk engine and the execution stack proven by the same goldens the archived Java ports used
+         (<a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/docs/API_REFERENCE.md">API_CONTRACTS</a>,
+         <a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/docs/API_REFERENCE.md">API_TRADING</a>).</p></div>
+    <div class="card"><h3>Promotion lifecycle</h3>
+      <p>RESEARCH → CANDIDATE → VALIDATING → PAPER → ACTIVE ⇄ WATCH → RETIRED: 17 pinned edges, 20 gates
+         reading typed evidence, a byte-deterministic registry and transition log, a Rust port (and the archived Java one)
+         from one golden. Bootstrapped on the bundled research: 23 CANDIDATE, 0 beyond.</p></div>
+    <div class="card"><h3>Decision trace &amp; data model</h3>
+      <p>One validated record per decision, signal, portfolio, risk, orders, routing, fills, TCA,
+         attribution, as canonical JSONL with a stream digest that an incident replay must
+         reproduce, indexed by a SQLite/PostgreSQL-portable store (24 tables, 3 views) and rendered
+         by <code>explain()</code> identically in Python, Rust and C++ (and Java, until its archive).</p></div>
+    <div class="card"><h3>The executable MVP</h3>
+      <p><code>python -m iap.mvp run</code>: seeded feed → books → features → EQ01/EQ03/EQ06 →
+         portfolio → hard risk → TWAP/POV/IS → SOR over three venues → simulator → TCA → trace →
+         SQLite → report, deterministic twice over. The golden run loses 82.84 USD, the realized-IC
+         gap is attributed to the data rather than a leak, and the document says so.</p></div>
+    <div class="card"><h3>Observability &amp; deployment</h3>
+      <p>Prometheus metrics from the Python <code>iap.metrics</code> process (/metrics, /health,
+         /ready, /status; 30 live metric families read from the MVP run's artefacts and the live
+         risk limits, every retired Java-only name exposed as <code>_available 0</code>),
+         recording + alert rules with promtool unit tests, two Grafana dashboards, structured
+         JSONL logs, three Dockerfiles (python, cpp, rust) + docker-compose + Kubernetes
+         manifests pinned by digest at release, runbooks, governance and
+         reproducibility docs, and a paper-trading mode. Alertmanager routes the alerts
+         by severity (page / ticket / watchdog); real delivery needs operator-supplied
+         <code>page_url</code> and <code>ticket_url</code> Secret files, and compose echoes to a
+         local sink until then. NetworkPolicies default-deny ingress
+         and egress.</p></div>
+    <div class="card"><h3>Research papers</h3>
+      <p>Six case studies written from the platform's own measured outputs: OFI
+         predictability, microprice/queue dynamics in FX, cross-venue lead-lag, alpha decay
+         vs latency economics, queue-aware execution and adverse selection, and
+         C++ vs Rust vs Java for event-driven trading.</p></div>
+    <div class="card"><h3>Performance engineering</h3>
+      <p>Benchmark suite with published methodology (hardware, toolchain, boundaries,
+         variance caveats: no isolated numbers): codec, book, replay, feature engine,
+         alpha scoring and execution-sim stages, plus demo-scale Rust/Java replay
+         throughput. Since v1.12 a tick-to-trade benchmark reports per-event p50 / p99 / p99.9 /
+         max latency end to end and per stage (decode 271, book 83, features 735, alpha 135,
+         decision 30 ns at p50 on the golden vector, shared CI runner, not colocation), guarded in CI at 8× the baseline.</p></div>
+  </div>
+
+  <h2>Part of a wider portfolio</h2>
+  <div class="grid">
+    <div class="card"><h3><a href="https://ashjha0.github.io/quant-portfolio/" style="color:inherit">quant-portfolio</a></h3>
+      <p>The end-to-end quantitative finance portfolio this platform sits alongside:
+         10 project areas built twice each (equity + FX) in Python with C++ and Rust
+         performance twins: 31 sub-projects, 6,446 tests, golden-vector
+         cross-language validation, a 481-question learning guide and a 63-recipe
+         cookbook. <a href="https://github.com/AshJha0/quant-portfolio">GitHub&nbsp;→</a></p></div>
+    <div class="card"><h3><a href="https://github.com/AshJha0/Quant-Finance-Library" style="color:inherit">quantfinlib</a></h3>
+      <p>A zero-dependency quantitative finance platform for the JVM: research,
+         validation, execution and connectivity, from walk-forward backtesting to a
+         measured sub-microsecond tick-to-order path, with 1,090+ tests and CI on
+         every push. <a href="https://github.com/AshJha0/Quant-Finance-Library">GitHub&nbsp;→</a></p></div>
+  </div>
+
+  <h2>Quick start</h2>
+<pre>git clone https://github.com/AshJha0/intraday-alpha-platform && cd intraday-alpha-platform
+
+# generate the deterministic synthetic dataset, then the feature/label store
+cd python && PYTHONPATH=src python3 -m iap.marketdata && PYTHONPATH=src python3 -m iap.features && cd ..
+
+# run everything — builds and tests python, cpp and rust, prints the parity table
+# one-command demo (about a minute)
+python tools/demo.py
+
+bash tests/harness/run_all.sh
+
+# the whole trading loop on one instrument, fully traced; then replay it from its capture
+cd python && PYTHONPATH=src python3 -m iap.mvp run && PYTHONPATH=src python3 -m iap.mvp replay --run ../data/mvp/&lt;run_id&gt; && cd ..
+
+# research pipelines (honest reports in research/)
+PYTHONPATH=python/src python3 research/alpha_reports/run_all.py
+PYTHONPATH=python/src python3 research/ml_reports/run_ml.py</pre>
+
+  <footer>intraday-alpha-platform: a polyglot, golden-tested trading research
+    platform built on a bundled seeded synthetic dataset, with an ingestion path for owner-supplied ITCH/LOBSTER files, for education and demonstration.
+    See <a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/archive/docs/SPECIFICATION.md">the
+    governing specification</a> and
+    <a href="https://github.com/AshJha0/intraday-alpha-platform/blob/main/README.md">README</a>.</footer>
+</div>
+</body>
+</html>
